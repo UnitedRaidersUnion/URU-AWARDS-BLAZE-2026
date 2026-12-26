@@ -396,18 +396,30 @@ function renderAdmin(votes){
 $("refreshAdmin").addEventListener("click",loadAdmin);
 $("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
 
-// Фоновая музыка: автоматический запуск и бесконечный повтор без кнопки.
+// Фоновая музыка: пробуем запуск при наведении на верхнюю зону сайта.
 const music=$("backgroundMusic");
+const musicZone=document.querySelector(".hero");
 music.volume=.32;
 music.loop=true;
+let musicStarted=false;
 async function startMusic(){
- try{if(music.paused)await music.play();}
- catch(error){/* браузер может разрешить звук только после первого взаимодействия */}
+ if(musicStarted)return;
+ try{
+  await music.play();
+  musicStarted=true;
+  window.removeEventListener("pointerdown",resumeMusic);
+  window.removeEventListener("keydown",resumeMusic);
+  musicZone.removeEventListener("pointermove",hoverMusic);
+  musicZone.removeEventListener("pointerenter",hoverMusic);
+ }catch(error){/* браузер может запретить запуск без клика; оставляем запасной запуск по клику/клавише */}
 }
-window.addEventListener("load",startMusic,{once:true});
-const resumeMusic=()=>{startMusic();window.removeEventListener("pointerdown",resumeMusic);window.removeEventListener("keydown",resumeMusic);};
+const hoverMusic=()=>startMusic();
+const resumeMusic=()=>startMusic();
+musicZone.addEventListener("pointermove",hoverMusic,{passive:true});
+musicZone.addEventListener("pointerenter",hoverMusic,{passive:true});
 window.addEventListener("pointerdown",resumeMusic,{passive:true});
 window.addEventListener("keydown",resumeMusic);
+window.addEventListener("load",startMusic,{once:true});
 
 // Атмосферный canvas: звёзды, кометы, кристаллы и светлячки.
 const canvas=$("sky"),ctx=canvas.getContext("2d");
