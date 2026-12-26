@@ -277,7 +277,7 @@ $("submitVote").addEventListener("click",async()=>{
   let saveTimeout;
   try{
    await Promise.race([
-    setDoc(doc(db,"votes",voteId),{choices:savedChoices,timestamp:serverTimestamp()}),
+    setDoc(doc(db,"votes",voteId),{callsign:callsign,choices:savedChoices,timestamp:serverTimestamp()}),
     new Promise((_,reject)=>{saveTimeout=setTimeout(()=>reject(new Error("VOTE_SAVE_TIMEOUT")),15000);})
    ]);
   }finally{clearTimeout(saveTimeout);}
