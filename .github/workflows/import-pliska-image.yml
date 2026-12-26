@@ -1,0 +1,30 @@
+name: Import Pliska nominee image
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and store image
+        run: |
+          python - <<'PY'
+          import urllib.request
+          url = "https://cdn.discordapp.com/attachments/1488458870744682588/1586463656625840159/87d033ba-c74a-467f-af33-1750f66478f6.webp?ex=6b3164ea&is=6b30136a&hm=005b008d2c9347dc271033a42c274b6c85f40b431a07d8614587aebf2ab478d2&"
+          req = urllib.request.Request(url, headers={"User-Agent":"Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              data = r.read()
+          if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
+              raise SystemExit("Downloaded file is not WebP")
+          import os
+          os.makedirs("images", exist_ok=True)
+          with open("images/pliska-we.webp", "wb") as f:
+              f.write(data)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/pliska-we.webp
+          git commit -m "Add Pliska_We nominee portrait"
+          git push
