@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07040d">
+<title>URU: BLAZE '26 | URU AWARDS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@400;500;600;700&display=swap');
+:root{--void:#07040d;--night:#10091b;--panel:#130924;--panel2:#1b1030;--amethyst:#a855f7;--glow:#d8a8ff;--pale:#e9d5ff;--silver:#c7b7d8;--muted:#9889a8;--gold:#c6a66a;--line:rgba(216,168,255,.22);--serif:'Cinzel',Georgia,serif;--body:'Cormorant Garamond',Georgia,serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--void);color:var(--pale);font-family:var(--body);font-size:19px;min-height:100vh;overflow-x:hidden}
+button,input{font:inherit}button{color:inherit}
+#world{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#28113f 0%,#10091b 42%,#07040d 82%);animation:realm 18s ease-in-out infinite alternate}
+#world:before{content:"";position:absolute;inset:-25%;background:radial-gradient(ellipse at 20% 35%,rgba(115,47,160,.18),transparent 42%),radial-gradient(ellipse at 80% 65%,rgba(72,25,112,.2),transparent 40%);filter:blur(28px);animation:mist 24s ease-in-out infinite alternate}
+@keyframes realm{0%{filter:hue-rotate(-8deg) brightness(.82)}100%{filter:hue-rotate(12deg) brightness(1.12)}}@keyframes mist{0%{transform:translate(-2%,1%) scale(1)}100%{transform:translate(3%,-2%) scale(1.12)}}
+#sky{position:absolute;inset:0;width:100%;height:100%;opacity:.92}
+.forest{position:absolute;bottom:-2px;left:0;width:100%;height:245px;opacity:.78;filter:drop-shadow(0 -8px 18px rgba(0,0,0,.5))}
+.forest path{fill:#050309}.vignette{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,2,8,.2),transparent 35%,rgba(4,2,8,.2)),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.5) 100%)}
+main{position:relative;z-index:2;width:min(1180px,calc(100% - 36px));margin:auto;padding:28px 0 100px}
+.topline{display:flex;justify-content:space-between;align-items:center;color:var(--silver);font:10px var(--serif);letter-spacing:.24em;text-transform:uppercase;border-bottom:1px solid var(--line);padding:10px 2px 16px}
+.crest{display:flex;align-items:center;gap:10px}.crest-mark{color:var(--glow);font-size:21px;text-shadow:0 0 16px var(--amethyst)}
+.hero{text-align:center;padding:58px 10px 38px;position:relative}
+.eyebrow{font:11px var(--serif);letter-spacing:.42em;color:var(--gold);text-transform:uppercase}
+h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:18px 0 10px;color:#f2e5ff;text-shadow:0 0 24px rgba(168,85,247,.55),0 3px 0 #301642;cursor:pointer;user-select:none}
+.subtitle{font:500 clamp(16px,2.4vw,22px) var(--serif);letter-spacing:.16em;color:#c9b1df;text-transform:uppercase}
+.hero-rule{display:flex;align-items:center;justify-content:center;gap:16px;margin:27px auto 0;color:var(--gold);font-size:17px}.hero-rule:before,.hero-rule:after{content:"";height:1px;width:min(150px,22vw);background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.intro{max-width:650px;margin:22px auto 0;color:#b7a8c4;font-size:21px;line-height:1.45}
+.section-kicker{font:10px var(--serif);letter-spacing:.34em;color:var(--gold);text-transform:uppercase;margin-bottom:12px}
+.panel-frame{position:relative;border:1px solid rgba(198,166,106,.36);background:linear-gradient(145deg,rgba(30,15,48,.88),rgba(8,5,14,.94));box-shadow:0 20px 70px rgba(0,0,0,.45),inset 0 0 50px rgba(168,85,247,.055)}
+.panel-frame:before,.panel-frame:after{content:"✧";position:absolute;color:var(--gold);font-size:20px;z-index:2}.panel-frame:before{top:8px;left:12px}.panel-frame:after{bottom:8px;right:12px}
+.king-section{padding:30px 30px 34px;margin:0 0 38px}.king-heading{text-align:center;margin:0 0 8px;font:600 clamp(25px,4vw,39px) var(--serif);letter-spacing:.15em;color:#f1dcff}.king-sub{text-align:center;color:var(--muted);font-style:italic;margin:0 0 24px}
+.candidate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.candidate{position:relative;overflow:hidden;min-width:0;border:1px solid rgba(216,168,255,.2);background:linear-gradient(180deg,rgba(39,22,57,.78),rgba(10,7,16,.96));transition:transform .25s,border-color .25s,box-shadow .25s;cursor:pointer}
+.candidate:hover{transform:translateY(-5px);border-color:var(--glow);box-shadow:0 12px 32px rgba(125,55,180,.2)}
+.candidate.selected{border-color:#d8a8ff;box-shadow:0 0 0 1px rgba(216,168,255,.35),0 0 28px rgba(168,85,247,.28)}
+.portrait{height:190px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(168,85,247,.25),transparent 58%),linear-gradient(145deg,#241334,#0a0710);overflow:hidden}
+.portrait:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 45%,rgba(255,255,255,.035) 46%,transparent 48%),repeating-linear-gradient(90deg,transparent 0 35px,rgba(216,168,255,.035) 36px 37px)}
+.portrait img{width:100%;height:100%;object-fit:cover;object-position:center 16%;position:absolute;inset:0}.portrait .sigil{font:54px var(--serif);color:rgba(233,213,255,.72);text-shadow:0 0 22px var(--amethyst)}
+.candidate-info{padding:15px 16px 17px}.candidate-name{font:600 15px var(--serif);letter-spacing:.08em;color:#f1e5ff}.candidate-desc{color:#a99ab7;font-size:17px;line-height:1.25;margin-top:7px;min-height:38px}.choose-mark{display:flex;align-items:center;gap:8px;color:#bfa6d5;font:9px var(--serif);letter-spacing:.18em;text-transform:uppercase;margin-top:13px}.choose-mark:before{content:"";width:12px;height:12px;border:1px solid #8c65a8;border-radius:50%}.selected .choose-mark{color:#e9d5ff}.selected .choose-mark:before{background:var(--amethyst);box-shadow:0 0 12px var(--amethyst);border-color:#e9d5ff}
+.nomination-area{margin-top:38px}.section-title{text-align:center;font:500 27px var(--serif);letter-spacing:.12em;margin:0 0 8px}.section-desc{text-align:center;color:#aa9ab8;font-style:italic;margin:0 auto 22px;max-width:660px}
+.nom-nav-wrap{position:relative;margin:0 0 20px}.nom-nav{display:flex;gap:9px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#70458c transparent;padding:7px 2px 13px;scroll-behavior:smooth;overscroll-behavior-x:contain}
+.nom-nav button{flex:0 0 auto;background:rgba(20,10,31,.85);border:1px solid var(--line);padding:13px 17px;color:#bba9ca;font:10px var(--serif);letter-spacing:.09em;text-transform:uppercase;cursor:pointer;transition:.2s}
+.nom-nav button:hover,.nom-nav button.active{background:rgba(91,42,126,.42);border-color:var(--glow);color:#f0ddff;box-shadow:inset 0 0 18px rgba(168,85,247,.12)}
+.nom-panel{padding:27px 26px 30px;min-height:360px}.nom-panel h3{text-align:center;font:600 clamp(19px,3vw,26px) var(--serif);letter-spacing:.1em;margin:0 0 8px}.nom-panel .description{text-align:center;color:#b4a3c2;max-width:720px;margin:0 auto 24px;line-height:1.35;font-style:italic}
+.vote-area{margin:55px 0 20px;padding:34px 30px}.vote-area h2{text-align:center;font:500 26px var(--serif);letter-spacing:.12em;margin:0 0 10px}.vote-area>p{text-align:center;color:#b3a2c0;margin:0 auto 25px;max-width:650px}
+.form-row{display:flex;gap:12px;max-width:650px;margin:0 auto}.callsign{flex:1;min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.35);padding:14px 16px;color:#f2e5ff;outline:none}.callsign:focus{border-color:var(--glow);box-shadow:0 0 0 2px rgba(168,85,247,.15)}.callsign::placeholder{color:#796987}
+.submit-btn,.ornate-btn{border:1px solid #b98bd8;background:linear-gradient(135deg,#65338b,#321747);padding:13px 22px;color:#fff0ff;font:11px var(--serif);letter-spacing:.13em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 20px rgba(90,35,130,.2);transition:.2s}.submit-btn:hover,.ornate-btn:hover{filter:brightness(1.2);box-shadow:0 0 24px rgba(168,85,247,.3)}.submit-btn:disabled{opacity:.5;cursor:wait}
+.status{text-align:center;min-height:25px;margin:17px auto 0;color:#d7b7ed;font-size:17px}.status.error{color:#ff9baf}.status.success{color:#b9f3ce}
+.music-toggle{position:fixed;right:20px;bottom:20px;z-index:10;width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,168,255,.45);background:rgba(13,7,21,.88);color:#e9d5ff;cursor:pointer;box-shadow:0 0 20px rgba(168,85,247,.18);font-size:17px}
+.admin{display:none;margin:35px 0;padding:30px;border:1px solid rgba(198,166,106,.5);background:rgba(8,5,14,.96);box-shadow:0 0 50px rgba(168,85,247,.12)}.admin.visible{display:block}.admin h2{font:20px var(--serif);letter-spacing:.12em;text-align:center}.admin-note{text-align:center;color:#a997b7}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stat-card{padding:16px;border:1px solid var(--line);background:rgba(35,18,52,.55)}.stat-title{font:12px var(--serif);letter-spacing:.08em;color:#e6d2f5}.stat-line{display:flex;justify-content:space-between;color:#b9a7c7;font-size:16px;margin:10px 0 6px}.bar{height:7px;background:#2b1a38;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#6b2d94,#d8a8ff);box-shadow:0 0 10px #a855f7}
+.journal{margin-top:25px;overflow-x:auto}.journal table{width:100%;border-collapse:collapse;font-size:16px}.journal th,.journal td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.journal th{font:10px var(--serif);letter-spacing:.1em;color:var(--gold)}.journal td{color:#cbb8d9}.admin-actions{display:flex;justify-content:center;gap:10px;margin-top:20px}
+.footer{text-align:center;color:#776887;font:9px var(--serif);letter-spacing:.2em;text-transform:uppercase;padding:35px 0 10px}
+@media(max-width:760px){main{width:min(100% - 22px,620px);padding-top:12px}.topline{font-size:8px;letter-spacing:.12em}.hero{padding:45px 4px 32px}.king-section{padding:25px 14px}.candidate-grid{grid-template-columns:1fr;gap:12px}.candidate{display:grid;grid-template-columns:112px 1fr;min-height:126px}.portrait{height:100%;min-height:126px}.portrait .sigil{font-size:42px}.candidate-info{padding:13px}.candidate-desc{min-height:0}.nom-panel{padding:24px 14px}.vote-area{padding:27px 15px}.form-row{flex-direction:column}.submit-btn{min-height:48px}.stats-grid{grid-template-columns:1fr}.forest{height:160px}.music-toggle{right:13px;bottom:13px}}
+@media(min-width:761px) and (max-width:980px){.portrait{height:155px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Countdown addition — keeps the original royal design intact */
+.countdown-panel{position:relative;margin:0 auto 28px;max-width:760px;padding:17px 20px 16px;text-align:center;border:1px solid rgba(198,166,106,.42);background:linear-gradient(115deg,rgba(27,14,42,.92),rgba(9,5,16,.94));box-shadow:0 12px 40px rgba(0,0,0,.28),inset 0 0 35px rgba(168,85,247,.08)}
+.countdown-label{font:9px var(--serif);letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.countdown-grid{display:flex;justify-content:center;gap:10px}
+.countdown-unit{min-width:76px;padding:8px 10px 7px;border:1px solid rgba(216,168,255,.2);background:rgba(17,9,27,.7)}
+.countdown-unit strong{display:block;font:600 clamp(22px,4vw,31px) var(--serif);color:#f1dcff;text-shadow:0 0 18px rgba(168,85,247,.35);font-variant-numeric:tabular-nums}
+.countdown-unit span{display:block;margin-top:3px;font:8px var(--serif);letter-spacing:.2em;color:#a997b7;text-transform:uppercase}
+.countdown-date{margin-top:11px;color:#b8a5c7;font:9px var(--serif);letter-spacing:.2em}
+.results-panel{display:none;margin:38px 0 22px;padding:30px}
+.results-panel.visible{display:block}
+.results-panel h2{text-align:center;font:500 27px var(--serif);letter-spacing:.12em;margin:0 0 8px}
+.results-panel>p{text-align:center;color:#b3a2c0;margin:0 auto 24px}
+.result-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+.result-card{padding:17px;border:1px solid var(--line);background:rgba(35,18,52,.55);text-align:center}
+.result-card h3{font:12px var(--serif);letter-spacing:.08em;color:#e6d2f5;margin:0 0 13px}
+.result-winner{font:600 19px var(--serif);color:#f1dcff}
+.result-votes{margin-top:6px;color:#c6a66a;font:11px var(--serif);letter-spacing:.08em}
+.result-runner{margin-top:9px;color:#a997b7;font-size:14px}
+@media(max-width:760px){.countdown-panel{margin:0 auto 20px;padding:14px 8px}.countdown-grid{gap:5px}.countdown-unit{min-width:0;flex:1;padding:8px 3px}.countdown-unit span{font-size:7px;letter-spacing:.1em}.countdown-date{font-size:8px;letter-spacing:.12em}.results-panel{padding:23px 14px}}
+
+</style>
+</head>
+<body>
+<div id="world" aria-hidden="true">
+ <canvas id="sky"></canvas>
+ <svg class="forest" viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path d="M0 260V177l18-35 12 35 8-65 14 65 17-43 12 43 9-91 12 91 14-49 12 49 14-77 12 77 15-36 12 36 14-112 13 112 17-51 12 51 13-80 12 80 16-43 13 43 15-125 13 125 16-60 12 60 15-91 12 91 18-43 12 43 15-111 14 111 17-52 12 52 15-79 13 79 16-42 13 42 15-119 13 119 15-56 13 56 14-90 13 90 17-42 12 42 14-108 13 108 17-58 13 58 14-88 13 88 15-39 13 39 16-122 13 122 18-53 12 53 16-80 13 80 16-45 13 45 15-111 13 111 17-51 12 51 15-80 13 80 17-42 12 42 16-115 13 115 17-56 13 56 16-85 13 85 18-46 13 46 15-105 13 105 18-55 13 55 16-83 13 83 17-42 13 42 15-112 13 112 17-52 13 52 17-78 13 78 17-43 13 43 16-116 13 116 18-53 13 53 17-86 13 86 18-43 13 43 16-111 13 111 17-52 13 52 17-82 13 82 17-45 13 45 16-113 13 113 18-50 13 50 18-84 13 84 18-44 13 44 17-110 13 110 18-51 13 51 18-80 13 80 18-44 13 44 17-113 13 113 17-52 13 52 17-80 13 80 18-45 13 45 16-110 13 110 18-54 13 54 18-80 13 80 18-42 13 42 17-110 13 110 18-48 13 48 18-78 13 78 18-42 13 42 17-106 13 106 18-50 13 50 18-78 13 78 18-42 13 42 17-104 13 104 18-48 13 48 18-78 13 78 18-40 13 40 18-103 13 103 18-48 13 48 18-75 13 75 18-40 13 40 18-100 13 100Z"/>
+ </svg>
+ <div class="vignette"></div>
+</div>
+<main>
+ <section class="countdown-panel" id="countdownPanel" aria-label="Обратный отсчёт до окончания голосования">
+  <div class="countdown-label">До закрытия голосования</div>
+  <div class="countdown-grid">
+   <div class="countdown-unit"><strong id="cdDays">000</strong><span>Дней</span></div>
+   <div class="countdown-unit"><strong id="cdHours">00</strong><span>Часов</span></div>
+   <div class="countdown-unit"><strong id="cdMinutes">00</strong><span>Минут</span></div>
+   <div class="countdown-unit"><strong id="cdSeconds">00</strong><span>Секунд</span></div>
+  </div>
+  <div class="countdown-date">ДО 00:00 · 01.01.2027 · МОСКВА (UTC+3)</div>
+ </section>
+ <div class="topline"><div class="crest"><span class="crest-mark">✥</span><span>United Raiders Union</span></div><span>Royal faction ceremony · 2026</span><span>Est. URU</span></div>
+ <header class="hero">
+  <div class="eyebrow">The night of crowns and flame</div>
+  <h1 id="mainTitle">URU: BLAZE '26</h1>
+  <div class="subtitle">Фракционная премия URU AWARDS 2026</div>
+  <div class="hero-rule">✦</div>
+  <p class="intro">Ночь, когда союз чествует тех, кто оставил свой след в его истории. Выбери достойных, отдай им свой голос и помоги определить имена, которые запомнит URU.</p>
+ </header>
+
+ <section class="king-section panel-frame" aria-labelledby="kingTitle">
+  <div class="section-kicker" style="text-align:center">Главная награда вечера</div>
+  <h2 class="king-heading" id="kingTitle">♛ URU KING ♛</h2>
+  <p class="king-sub">Корона достанется тому, чьё имя звучит громче остальных.</p>
+  <div class="candidate-grid" id="kingCards"></div>
+ </section>
+
+ <section class="nomination-area">
+  <div class="section-kicker" style="text-align:center">The royal nominations</div>
+  <h2 class="section-title">ЗАЛ НОМИНАЦИЙ</h2>
+  <p class="section-desc">Переключайся между номинациями и выбирай одного претендента в каждой. Лента прокручивается мышью и свайпом.</p>
+  <div class="nom-nav-wrap"><nav class="nom-nav" id="nomNav" aria-label="Номинации"></nav></div>
+  <section class="nom-panel panel-frame" id="nomPanel" aria-live="polite"></section>
+ </section>
+
+ <section class="vote-area panel-frame" id="voteSection">
+  <div class="section-kicker" style="text-align:center">Seal your choices</div>
+  <h2>ЗАКРЕПИТЬ СВОЙ ВЫБОР</h2>
+  <p>Введи личный позывной без символов Discord-тега. Перед отправкой проверь, что выбрал претендента во всех номинациях.</p>
+  <div class="form-row">
+   <input class="callsign" id="callsign" type="text" maxlength="32" autocomplete="off" placeholder="Твой позывной" aria-label="Личный позывной">
+   <button class="submit-btn" id="submitVote">Отдать голос</button>
+  </div>
+  <div class="status" id="voteStatus" role="status"></div>
+ </section>
+
+ <section class="results-panel panel-frame" id="publicResults" aria-live="polite">
+  <div class="section-kicker" style="text-align:center">The royal verdict</div>
+  <h2>ИТОГИ ГОЛОСОВАНИЯ</h2>
+  <p id="resultsSummary">Подсчитываем голоса союза...</p>
+  <div class="result-list" id="publicResultList"></div>
+ </section>
+ <section class="admin" id="adminPanel">
+  <div class="section-kicker" style="text-align:center">Restricted archive</div>
+  <h2>♜ ПАНЕЛЬ ПРОВЕРКИ ГОЛОСОВ ♜</h2>
+  <p class="admin-note" id="adminSummary">Данные загружены из Firestore.</p>
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="journal">
+   <h3 style="font:14px var(--serif);letter-spacing:.12em;color:var(--gold)">ЖУРНАЛ ПРОГОЛОСОВАВШИХ</h3>
+   <table><thead><tr><th>ПОЗЫВНОЙ</th><th>ВЫБОР</th><th>ВРЕМЯ</th></tr></thead><tbody id="journalBody"></tbody></table>
+  </div>
+  <div class="admin-actions"><button class="ornate-btn" id="refreshAdmin">Обновить данные</button><button class="ornate-btn" id="closeAdmin">Скрыть панель</button></div>
+ </section>
+ <footer class="footer">✦ United Raiders Union · URU Awards 2026 · For the Union ✦</footer>
+</main>
+<button class="music-toggle" id="musicToggle" aria-label="Выключить звук" title="Mute / Unmute">♫</button>
+<audio id="backgroundMusic" src="music.mp3" loop preload="auto"></audio>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, doc, setDoc, collection, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCayjg1rcgtC3jfInQPNTfyClMyIPmEgew",
+  authDomain: "uru-awards-2026.firebaseapp.com",
+  projectId: "uru-awards-2026",
+  storageBucket: "uru-awards-2026.firebasestorage.app",
+  messagingSenderId: "916551733087",
+  appId: "1:916551733087:web:6ab37b7db5b7cbf3cc70ea"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// РЕДАКТИРУЙ ИМЕНА, ОПИСАНИЯ И img В ЭТОМ МАССИВЕ.
+// img: "" означает декоративную заглушку с символом номинации.
+const nominations = [
+ {id:"uru_king",title:"URU KING",description:"Главная корона вечера. Здесь выбирают человека, который стал настоящим лицом союза и заслужил признание всей фракции.",symbol:"♛",candidates:[
+  {id:"king_1",name:"Xvazion",description:"Имя и заслуги претендента появятся здесь.",img:"images/xvazion.webp"},
+  {id:"king_2",name:"KiraYoshikageST",description:"Имя и заслуги претендента появятся здесь.",img:"images/kira.webp"},
+  {id:"king_3",name:"maxima1rub",description:"Имя и заслуги претендента появятся здесь.",img:"images/maxima.webp"}
+ ]},
+ {id:"active_employee",title:"Active Employee of the Year",description:"Для тех, кто не пропадает с радаров, всегда включается в дела союза и помогает двигать его вперёд. Эта награда за постоянную отдачу и надёжность.",symbol:"✦",candidates:[
+  {id:"active_1",name:"potrebitel_501",description:"Активность, инициативность и вклад в жизнь союза.",img:"images/potrebitel.webp"}
+ ]},
+ {id:"pvp_master",title:"PvP Master of the Year",description:"Точность, хладнокровие и умение переломить ход боя. Отмечаем тех, чьё мастерство на поле боя говорит само за себя.",symbol:"⚔",candidates:[
+  {id:"pvp_1",name:"Oleg135237",description:"Сильная игра и уверенность в решающий момент.",img:"images/oleg.webp"},
+  {id:"pvp_2",name:"vladisuslav",description:"Сильная игра и уверенность в решающий момент.",img:"images/vlad.webp"},
+  {id:"pvp_3",name:"N1kit0ss",description:"Сильная игра и уверенность в решающий момент.",img:"images/nikitoss.webp"}
+ ]},
+ {id:"creative",title:"Creative Employee of the Year",description:"Для тех, кто умеет придумывать необычное, создавать атмосферу и превращать идеи в проекты, которые хочется запомнить.",symbol:"✧",candidates:[
+  {id:"creative_1",name:"Кандидат I",description:"Идеи, проекты и яркий творческий подход.",img:""},
+  {id:"creative_2",name:"Кандидат II",description:"Идеи, проекты и яркий творческий подход.",img:""},
+  {id:"creative_3",name:"Кандидат III",description:"Идеи, проекты и яркий творческий подход.",img:""}
+ ]},
+ {id:"squad",title:"Squad of the Year",description:"Награда для отряда, который действует как единое целое. Слаженность, взаимовыручка и общие победы решают всё.",symbol:"⚜",candidates:[
+  {id:"squad_1",name:"75th Rangers-Regiment",description:"Командная работа и вклад в общие успехи.",img:"images/rangers.webp"},
+  {id:"squad_2",name:"Uroboros",description:"Командная работа и вклад в общие успехи.",img:"images/uroboros.webp"},
+  {id:"squad_3",name:"ОСН Granite",description:"Командная работа и вклад в общие успехи.",img:"images/granite.webp"}
+ ]},
+ {id:"voice",title:"Voice of the Union",description:"Голос, который узнают, слушают и которому рады. Выбираем того, кто создаёт настроение и объединяет людей общением.",symbol:"♬",candidates:[
+  {id:"voice_1",name:"Кандидат I",description:"Харизма, общение и узнаваемый голос.",img:""},
+  {id:"voice_2",name:"Кандидат II",description:"Харизма, общение и узнаваемый голос.",img:""},
+  {id:"voice_3",name:"Кандидат III",description:"Харизма, общение и узнаваемый голос.",img:""}
+ ]},
+ {id:"meme_lord",title:"Meme Lord",description:"За лучшие шутки, меткие реакции и мемы, которые разлетаются по союзу быстрее любых новостей. Без чувства юмора здесь не обойтись.",symbol:"☠",candidates:[
+  {id:"meme_1",name:"Кандидат I",description:"Юмор, мемы и легендарные моменты.",img:""},
+  {id:"meme_2",name:"Кандидат II",description:"Юмор, мемы и легендарные моменты.",img:""},
+  {id:"meme_3",name:"Кандидат III",description:"Юмор, мемы и легендарные моменты.",img:""}
+ ]}
+];
+
+const choices = {};
+let activeNomination = 1;
+const $ = (id) => document.getElementById(id);
+const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const allNominationNames = Object.fromEntries(nominations.map(n => [n.id,n.title]));
+
+function candidateCard(nomination,candidate){
+ const selected = choices[nomination.id] === candidate.id;
+ const image = candidate.img ? `<img src="${escapeHTML(candidate.img)}" alt="${escapeHTML(candidate.name)}" loading="lazy" decoding="async" onerror="this.remove()">` : "";
+ return `<article class="candidate ${selected?"selected":""}" data-nomination="${escapeHTML(nomination.id)}" data-candidate="${escapeHTML(candidate.id)}" tabindex="0" role="button" aria-pressed="${selected}">
+  <div class="portrait">${image}<span class="sigil">${escapeHTML(nomination.symbol)}</span></div>
+  <div class="candidate-info"><div class="candidate-name">${escapeHTML(candidate.name)}</div><div class="candidate-desc">${escapeHTML(candidate.description)}</div><div class="choose-mark">${selected?"Ваш выбор":"Выбрать претендента"}</div></div>
+ </article>`;
+}
+function renderKing(){ $("kingCards").innerHTML = nominations[0].candidates.map(c=>candidateCard(nominations[0],c)).join(""); }
+function renderNav(){
+ $("nomNav").innerHTML = nominations.slice(1).map((n,i)=>`<button type="button" data-index="${i+1}" class="${activeNomination===i+1?"active":""}">${escapeHTML(n.title)}</button>`).join("");
+}
+function renderNomination(){
+ const n = nominations[activeNomination];
+ $("nomPanel").innerHTML = `<h3>${escapeHTML(n.title)}</h3><p class="description">${escapeHTML(n.description)}</p><div class="candidate-grid">${n.candidates.map(c=>candidateCard(n,c)).join("")}</div>`;
+ renderNav();
+}
+function selectCandidate(nominationId,candidateId){
+ choices[nominationId]=candidateId;
+ renderKing();
+ if(activeNomination>0) renderNomination();
+}
+function handleCardClick(event){
+ const card=event.target.closest(".candidate"); if(!card)return;
+ selectCandidate(card.dataset.nomination,card.dataset.candidate);
+}
+$("kingCards").addEventListener("click",handleCardClick);
+$("nomPanel").addEventListener("click",handleCardClick);
+$("kingCards").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
+$("nomPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
+$("nomNav").addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(!b)return;activeNomination=Number(b.dataset.index);renderNomination();});
+renderKing();renderNomination();
+
+// Позывной: запрещаем Discord-разделители и управляющие символы.
+$("callsign").addEventListener("input",e=>{
+ e.target.value=e.target.value.replace(/[#@]/g,"").replace(/[\u0000-\u001F\u007F]/g,"");
+});
+
+const voteStatus=$("voteStatus");
+const VOTING_DEADLINE = Date.UTC(2026, 11, 31, 21, 0, 0); // 01.01.2027 00:00 МСК
+const votingOpen = () => Date.now() < VOTING_DEADLINE;
+async function sha256Hex(value){
+ const bytes=new TextEncoder().encode(value);
+ const digest=await crypto.subtle.digest("SHA-256",bytes);
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+$("submitVote").addEventListener("click",async()=>{
+ const callsign=$("callsign").value.trim().replace(/[#@]/g,"");
+ if(!votingOpen()){voteStatus.textContent="Голосование завершено. Результаты публикуются.";voteStatus.className="status error";await publishResults();return;}
+ if(!callsign){voteStatus.textContent="Сначала введи свой позывной.";voteStatus.className="status error";return;}
+ const missing=nominations.filter(n=>!choices[n.id]);
+ if(missing.length){voteStatus.textContent="Не все номинации заполнены. Осталось выбрать: "+missing.map(n=>n.title).join(", ")+ ".";voteStatus.className="status error";return;}
+ const cleanId=callsign.toLocaleLowerCase("ru-RU").replace(/\s+/g," ").trim();
+ if(cleanId.length<2||cleanId.length>48){voteStatus.textContent="Позывной должен содержать от 2 до 48 символов.";voteStatus.className="status error";return;}
+ const voteId=await sha256Hex(cleanId);
+ const localKey="uru_awards_voted_"+voteId;
+ if(localStorage.getItem(localKey)){voteStatus.textContent="Этот позывной уже голосовал на этом устройстве.";voteStatus.className="status error";return;}
+ const button=$("submitVote");button.disabled=true;button.textContent="Отправка...";
+ try{
+  const savedChoices={};
+  for(const n of nominations){const candidate=n.candidates.find(c=>c.id===choices[n.id]);savedChoices[n.id]={candidateId:candidate.id,candidateName:candidate.name,nomination:n.title};}
+  await setDoc(doc(db,"votes",voteId),{choices:savedChoices,timestamp:serverTimestamp()});
+  localStorage.setItem(localKey,"1");
+  voteStatus.textContent="Твой голос принят. Благодарим за участие в URU AWARDS.";voteStatus.className="status success";
+  $("callsign").value="";
+ }catch(error){
+  console.error("Vote submission failed:",error);
+  voteStatus.textContent=error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.";
+  voteStatus.className="status error";
+ }finally{button.disabled=false;button.textContent="Отдать голос";}
+});
+
+function updateCountdown(){
+ const left=Math.max(0,VOTING_DEADLINE-Date.now());
+ const values=[Math.floor(left/86400000),Math.floor(left%86400000/3600000),Math.floor(left%3600000/60000),Math.floor(left%60000/1000)];
+ ["cdDays","cdHours","cdMinutes","cdSeconds"].forEach((id,i)=>$(id).textContent=String(values[i]).padStart(i===0?3:2,"0"));
+ if(left===0){
+  $("countdownPanel").querySelector(".countdown-label").textContent="Голосование завершено";
+  $("countdownPanel").querySelector(".countdown-date").textContent="ИТОГИ ГОЛОСОВАНИЯ · URU BLAZE '26";
+  $("voteSection").style.display="none";
+  publishResults();
+ }
+}
+let resultsPublished=false;
+async function publishResults(){
+ if(resultsPublished||Date.now()<VOTING_DEADLINE)return;
+ resultsPublished=true;
+ $("publicResults").classList.add("visible");
+ $("resultsSummary").textContent="Голосование закрыто. Загружаем окончательные результаты...";
+ $("publicResultList").innerHTML="";
+ try{
+  const snapshot=await getDocs(collection(db,"votes"));
+  const votes=snapshot.docs.map(d=>d.data());
+  const cards=nominations.map(n=>{
+   const counts=Object.fromEntries(n.candidates.map(c=>[c.id,0]));
+   for(const vote of votes){
+    const picked=vote.choices?.[n.id];
+    const candidateId=typeof picked==="string"?picked:picked?.candidateId;
+    if(Object.prototype.hasOwnProperty.call(counts,candidateId))counts[candidateId]++;
+   }
+   const ranked=n.candidates.map(c=>({...c,count:counts[c.id]||0})).sort((a,b)=>b.count-a.count);
+   const max=ranked[0]?.count||0;
+   const winners=ranked.filter(c=>c.count===max&&max>0);
+   const winnerText=winners.length?winners.map(c=>escapeHTML(c.name)).join(" / "):"Нет голосов";
+   const runner=ranked.filter(c=>!winners.includes(c)).map(c=>`${escapeHTML(c.name)} — ${c.count}`).join(" · ");
+   return `<article class="result-card"><h3>${escapeHTML(n.title)}</h3><div class="result-winner">${winnerText}</div><div class="result-votes">${max} ${max===1?"ГОЛОС":"ГОЛОСОВ"}</div>${runner?`<div class="result-runner">${runner}</div>`:""}</article>`;
+  }).join("");
+  $("publicResultList").innerHTML=cards;
+  $("resultsSummary").textContent=`Окончательные итоги опубликованы автоматически. Всего учтено голосов: ${votes.length}.`;
+ }catch(error){
+  console.error("Public results failed:",error);
+  $("resultsSummary").textContent="Срок голосования завершён, но результаты пока недоступны. Проверьте правила доступа Firestore для чтения голосов после 01.01.2027 00:00 МСК.";
+  resultsPublished=false;
+ }
+}
+updateCountdown();
+setInterval(updateCountdown,1000);
+
+// Скрытая панель: пять быстрых нажатий по заголовку.
+let titleClicks=0,titleTimer=null;
+$("mainTitle").addEventListener("click",()=>{
+ titleClicks++;clearTimeout(titleTimer);
+ titleTimer=setTimeout(()=>titleClicks=0,1500);
+ if(titleClicks>=5){titleClicks=0;const password=prompt("Введите пароль доступа к архиву:");if(password==="2026")loadAdmin();else if(password!==null)alert("Неверный пароль.");}
+});
+async function loadAdmin(){
+ $("adminPanel").classList.add("visible");
+ $("adminSummary").textContent="Загружаем архив голосов...";
+ try{
+  const snapshot=await getDocs(collection(db,"votes"));
+  const votes=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  renderAdmin(votes);
+ }catch(error){
+  console.error("Admin load failed:",error);
+  $("adminSummary").textContent="Не удалось загрузить архив. Проверь правила доступа Firestore.";
+  $("statsGrid").innerHTML="";
+  $("journalBody").innerHTML="";
+ }
+}
+function renderAdmin(votes){
+ $("adminSummary").textContent=`Всего принято голосов: ${votes.length}. Данные получены напрямую из Firestore.`;
+ $("statsGrid").innerHTML=nominations.map(n=>{
+  const counts=Object.fromEntries(n.candidates.map(c=>[c.id,0]));
+  for(const vote of votes){const item=vote.choices?.[n.id];const id=typeof item==="string"?item:item?.candidateId;if(id in counts)counts[id]++;}
+  return `<div class="stat-card"><div class="stat-title">${escapeHTML(n.title)}</div>${n.candidates.map(c=>{
+   const count=counts[c.id]||0,pct=votes.length?Math.round(count/votes.length*100):0;
+   return `<div class="stat-line"><span>${escapeHTML(c.name)}</span><strong>${count} · ${pct}%</strong></div><div class="bar"><span style="width:${pct}%"></span></div>`;
+  }).join("")}</div>`;
+ }).join("");
+ $("journalBody").innerHTML=votes.map(v=>{
+  const date=v.timestamp?.toDate?v.timestamp.toDate().toLocaleString("ru-RU"):"";
+  const picked=nominations.map(n=>{const x=v.choices?.[n.id];const name=typeof x==="string"?(n.candidates.find(c=>c.id===x)?.name||x):(x?.candidateName||"Не указано");return `${n.title}: ${name}`;}).join("<br>");
+  return `<tr><td>${escapeHTML(v.callsign||v.id)}</td><td>${picked}</td><td>${escapeHTML(date)}</td></tr>`;
+ }).join("");
+}
+$("refreshAdmin").addEventListener("click",loadAdmin);
+$("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
+
+// Музыка: браузер может запретить autoplay до первого жеста пользователя.
+// После первого клика/касания запускаем трек; повторно не ставим его на паузу.
+const music=$("backgroundMusic"),musicButton=$("musicToggle");
+music.volume=.32;
+let musicStarted=false;
+async function startMusic(){
+ if(musicStarted)return;
+ try{await music.play();musicStarted=true;musicButton.textContent=music.muted?"♩":"♫";musicButton.setAttribute("aria-label",music.muted?"Включить звук":"Выключить звук");}
+ catch(error){/* ждём следующего пользовательского жеста */}
+}
+window.addEventListener("load",startMusic,{once:true});
+const firstGesture=()=>{startMusic();window.removeEventListener("pointerdown",firstGesture);window.removeEventListener("keydown",firstGesture);};
+window.addEventListener("pointerdown",firstGesture,{passive:true});
+window.addEventListener("keydown",firstGesture);
+musicButton.addEventListener("click",async()=>{
+ if(!musicStarted)await startMusic();
+ music.muted=!music.muted;
+ musicButton.textContent=music.muted?"♩":"♫";
+ musicButton.setAttribute("aria-label",music.muted?"Включить звук":"Выключить звук");
+ if(!music.paused) return;
+ startMusic();
+});
+
+// Атмосферный canvas: звёзды, кометы, кристаллы и светлячки.
+const canvas=$("sky"),ctx=canvas.getContext("2d");
+let W=0,H=0,dpr=1,stars=[],comets=[],crystals=[],fireflies=[];
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function resizeSky(){
+ dpr=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;
+ canvas.width=Math.floor(W*dpr);canvas.height=Math.floor(H*dpr);canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+ stars=Array.from({length:Math.min(170,Math.floor(W*H/6500))},()=>({x:rand(0,W),y:rand(0,H),r:rand(.4,1.5),a:rand(.2,.85),phase:rand(0,6.28),speed:rand(.5,1.8)}));
+ crystals=Array.from({length:Math.max(5,Math.floor(W/190))},()=>({x:rand(0,W),y:rand(H*.25,H*.95),s:rand(8,23),rot:rand(0,6.28),drift:rand(.15,.5),phase:rand(0,6.28)}));
+ fireflies=Array.from({length:Math.max(12,Math.floor(W/45))},()=>({x:rand(0,W),y:rand(H*.25,H),r:rand(1,2.5),phase:rand(0,6.28),speed:rand(.3,.9),dx:rand(-.3,.3)}));
+}
+window.addEventListener("resize",resizeSky);resizeSky();
+function drawCrystal(c,t){
+ const x=c.x+Math.sin(t*.00035+c.phase)*15,y=c.y+Math.sin(t*.0005+c.phase)*12;
+ ctx.save();ctx.translate(x,y);ctx.rotate(c.rot+Math.sin(t*.0002+c.phase)*.2);
+ ctx.beginPath();ctx.moveTo(0,-c.s);ctx.lineTo(c.s*.55,-c.s*.15);ctx.lineTo(c.s*.35,c.s*.8);ctx.lineTo(0,c.s);ctx.lineTo(-c.s*.45,c.s*.1);ctx.closePath();
+ ctx.fillStyle="rgba(168,85,247,.075)";ctx.strokeStyle="rgba(216,168,255,.32)";ctx.lineWidth=1;ctx.shadowBlur=18;ctx.shadowColor="#a855f7";ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,-c.s);ctx.lineTo(0,c.s);ctx.moveTo(0,-c.s);ctx.lineTo(c.s*.55,-c.s*.15);ctx.lineTo(0,c.s);ctx.strokeStyle="rgba(233,213,255,.18)";ctx.stroke();ctx.restore();
+}
+let lastComet=0,lastFrame=0;
+function animateSky(time){
+ const dt=Math.min((time-lastFrame)/16.67||1,2);lastFrame=time;ctx.clearRect(0,0,W,H);
+ for(const s of stars){const twinkle=.45+.55*Math.sin(time*.001*s.speed+s.phase)**2;ctx.globalAlpha=s.a*twinkle;ctx.fillStyle="#f1e5ff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=1;
+ if(time-lastComet>rand(2600,5200)){comets.push({x:rand(W*.15,W*1.05),y:rand(-40,H*.35),vx:rand(-5,-2),vy:rand(3,6),life:0,max:rand(35,65)});lastComet=time;}
+ comets=comets.filter(c=>c.life<c.max);
+ for(const c of comets){c.x+=c.vx*dt;c.y+=c.vy*dt;c.life+=dt;const alpha=1-c.life/c.max;const g=ctx.createLinearGradient(c.x,c.y,c.x-c.vx*9,c.y-c.vy*9);g.addColorStop(0,`rgba(239,213,255,${alpha})`);g.addColorStop(1,"rgba(168,85,247,0)");ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x-c.vx*9,c.y-c.vy*9);ctx.stroke();}
+ for(const c of crystals)drawCrystal(c,time);
+ for(const f of fireflies){f.x+=f.dx*dt+Math.sin(time*.0007+f.phase)*.22;f.y+=Math.cos(time*.0006+f.phase)*.28*dt;if(f.x<0)f.x=W;if(f.x>W)f.x=0;const pulse=.35+.65*(.5+.5*Math.sin(time*.002*f.speed+f.phase));ctx.globalAlpha=pulse*.75;ctx.fillStyle="#d8a8ff";ctx.shadowBlur=13;ctx.shadowColor="#a855f7";ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.fill();}
+ ctx.globalAlpha=1;ctx.shadowBlur=0;requestAnimationFrame(animateSky);
+}
+requestAnimationFrame(animateSky);
+</script>
+</body>
+</html>
