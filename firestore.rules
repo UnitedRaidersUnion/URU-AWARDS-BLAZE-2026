@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Голоса доступны только серверу через Firebase Admin SDK.
+    match /votes/{voteId} {
+      allow read, write: if false;
+    }
+
+    // Защита от повторного голосования по Discord ID.
+    match /discord_voters/{userId} {
+      allow read, write: if false;
+    }
+
+    // Предложения кандидатов доступны только серверу.
+    match /candidate_proposals/{proposalId} {
+      allow read, write: if false;
+    }
+
+    // Остальные документы закрыты по умолчанию.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
