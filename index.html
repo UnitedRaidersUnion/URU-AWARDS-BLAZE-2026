@@ -45,7 +45,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 .vote-area{margin:55px 0 20px;padding:34px 30px}.vote-area h2{text-align:center;font:500 26px var(--serif);letter-spacing:.12em;margin:0 0 10px}.vote-area>p{text-align:center;color:#b3a2c0;margin:0 auto 25px;max-width:650px}
 .form-row{display:flex;gap:12px;max-width:650px;margin:0 auto}.callsign{flex:1;min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.35);padding:14px 16px;color:#f2e5ff;outline:none}.callsign:focus{border-color:var(--glow);box-shadow:0 0 0 2px rgba(168,85,247,.15)}.callsign::placeholder{color:#796987}
 .submit-btn,.ornate-btn{border:1px solid #b98bd8;background:linear-gradient(135deg,#65338b,#321747);padding:13px 22px;color:#fff0ff;font:11px var(--serif);letter-spacing:.13em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 20px rgba(90,35,130,.2);transition:.2s}.submit-btn:hover,.ornate-btn:hover{filter:brightness(1.2);box-shadow:0 0 24px rgba(168,85,247,.3)}.submit-btn:disabled{opacity:.5;cursor:wait}
-.status{text-align:center;min-height:25px;margin:17px auto 0;color:#d7b7ed;font-size:17px}.status.error{color:#ff9baf}.status.success{color:#b9f3ce}
+.status{text-align:center;min-height:25px;margin:17px auto 0;color:#d7b7ed;font-size:17px}.status.error{color:#ff9baf}.status.success{color:#b9f3ce}\n.proposal-form{max-width:650px;margin:24px auto 0;padding:17px;border:1px solid rgba(198,166,106,.25);background:rgba(5,3,10,.42)}.proposal-title{text-align:center;color:var(--gold);font:10px var(--serif);letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}.proposal-fields{display:grid;grid-template-columns:1fr 1.3fr auto;gap:9px}.proposal-fields input{min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.3);padding:10px 12px;color:#f2e5ff;outline:none}.proposal-fields input::placeholder{color:#796987}.proposal-fields button{padding:10px 13px;font-size:9px}.proposal-status{text-align:center;min-height:20px;margin-top:9px;color:#bfa6d5;font-size:15px}.proposal-status.error{color:#ff9baf}.proposal-status.success{color:#b9f3ce}@media(max-width:760px){.proposal-fields{grid-template-columns:1fr}.proposal-fields button{min-height:44px}}
 .music-toggle{position:fixed;right:20px;bottom:20px;z-index:10;width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,168,255,.45);background:rgba(13,7,21,.88);color:#e9d5ff;cursor:pointer;box-shadow:0 0 20px rgba(168,85,247,.18);font-size:17px}
 .admin{display:none;margin:35px 0;padding:30px;border:1px solid rgba(198,166,106,.5);background:rgba(8,5,14,.96);box-shadow:0 0 50px rgba(168,85,247,.12)}.admin.visible{display:block}.admin h2{font:20px var(--serif);letter-spacing:.12em;text-align:center}.admin-note{text-align:center;color:#a997b7}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stat-card{padding:16px;border:1px solid var(--line);background:rgba(35,18,52,.55)}.stat-title{font:12px var(--serif);letter-spacing:.08em;color:#e6d2f5}.stat-line{display:flex;justify-content:space-between;color:#b9a7c7;font-size:16px;margin:10px 0 6px}.bar{height:7px;background:#2b1a38;overflow:hidden}.bar span{display:block;height:100%;background:linear-gradient(90deg,#6b2d94,#d8a8ff);box-shadow:0 0 10px #a855f7}
 .journal{margin-top:25px;overflow-x:auto}.journal table{width:100%;border-collapse:collapse;font-size:16px}.journal th,.journal td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}.journal th{font:10px var(--serif);letter-spacing:.1em;color:var(--gold)}.journal td{color:#cbb8d9}.admin-actions{display:flex;justify-content:center;gap:10px;margin-top:20px}
@@ -154,7 +154,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, doc, setDoc, collection, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, doc, setDoc, collection, getDocs, serverTimestamp, runTransaction, addDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCayjg1rcgtC3jfInQPNTfyClMyIPmEgew",
@@ -220,13 +220,13 @@ function candidateCard(nomination,candidate){
   <div class="candidate-info"><div class="candidate-name">${escapeHTML(candidate.name)}</div><div class="candidate-desc">${escapeHTML(candidate.description)}</div><div class="choose-mark">${selected?"Ваш выбор":"Выбрать претендента"}</div></div>
  </article>`;
 }
-function renderKing(){ $("kingCards").innerHTML = nominations[0].candidates.map(c=>candidateCard(nominations[0],c)).join(""); }
+function proposalFormHTML(n){return `<form class="proposal-form" data-proposal-nomination="${escapeHTML(n.id)}"><div class="proposal-title">Не нашли нужного кандидата? Предложите своего</div><div class="proposal-fields"><input name="candidateName" maxlength="60" required placeholder="Имя / позывной кандидата" aria-label="Имя кандидата"><input name="reason" maxlength="180" placeholder="Почему его стоит номинировать?" aria-label="Причина предложения"><button class="ornate-btn" type="submit">Предложить</button></div><div class="proposal-status" role="status"></div></form>`;}\nfunction renderKing(){ $("kingCards").innerHTML = nominations[0].candidates.map(c=>candidateCard(nominations[0],c)).join("")+proposalFormHTML(nominations[0]); }
 function renderNav(){
  $("nomNav").innerHTML = nominations.slice(1).map((n,i)=>`<button type="button" data-index="${i+1}" class="${activeNomination===i+1?"active":""}">${escapeHTML(n.title)}</button>`).join("");
 }
 function renderNomination(){
  const n = nominations[activeNomination];
- $("nomPanel").innerHTML = `<h3>${escapeHTML(n.title)}</h3><p class="description">${escapeHTML(n.description)}</p><div class="candidate-grid">${n.candidates.map(c=>candidateCard(n,c)).join("")}</div>`;
+ $("nomPanel").innerHTML = `<h3>${escapeHTML(n.title)}</h3><p class="description">${escapeHTML(n.description)}</p><div class="candidate-grid">${n.candidates.map(c=>candidateCard(n,c)).join("")}</div>${proposalFormHTML(n)}`;
  renderNav();
 }
 function selectCandidate(nominationId,candidateId){
@@ -239,7 +239,7 @@ function handleCardClick(event){
  selectCandidate(card.dataset.nomination,card.dataset.candidate);
 }
 $("kingCards").addEventListener("click",handleCardClick);
-$("nomPanel").addEventListener("click",handleCardClick);
+$("nomPanel").addEventListener("click",handleCardClick);\nasync function submitCandidateProposal(event){\n const form=event.target.closest("form[data-proposal-nomination]");if(!form)return;event.preventDefault();\n const n=nominations.find(x=>x.id===form.dataset.proposalNomination);if(!n)return;\n const name=String(form.elements.candidateName.value||"").trim();const reason=String(form.elements.reason.value||"").trim();const status=form.querySelector(".proposal-status");const submit=form.querySelector("button[type=submit]");\n if(name.length<2){status.textContent="Укажите имя или позывной кандидата.";status.className="proposal-status error";return;}\n submit.disabled=true;submit.textContent="Отправляем...";\n try{await addDoc(collection(db,"candidate_proposals"),{nominationId:n.id,nominationTitle:n.title,candidateName:name,reason,timestamp:serverTimestamp(),status:"pending"});form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";}\n catch(error){console.error("Candidate proposal failed:",error);status.textContent="Не удалось отправить предложение. Попробуйте позже.";status.className="proposal-status error";}\n finally{submit.disabled=false;submit.textContent="Предложить";}\n}\n$("kingCards").addEventListener("submit",submitCandidateProposal);\n$("nomPanel").addEventListener("submit",submitCandidateProposal);
 $("kingCards").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
 $("nomPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
 $("nomNav").addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(!b)return;activeNomination=Number(b.dataset.index);renderNomination();});
@@ -277,7 +277,7 @@ $("submitVote").addEventListener("click",async()=>{
   let saveTimeout;
   try{
    await Promise.race([
-    setDoc(doc(db,"votes",voteId),{callsign:callsign,choices:savedChoices,timestamp:serverTimestamp()}),
+    runTransaction(db,async(transaction)=>{const voteRef=doc(db,"votes",voteId);const existing=await transaction.get(voteRef);if(existing.exists())throw new Error("ALREADY_VOTED");transaction.set(voteRef,{callsign:callsign,choices:savedChoices,timestamp:serverTimestamp()});}),
     new Promise((_,reject)=>{saveTimeout=setTimeout(()=>reject(new Error("VOTE_SAVE_TIMEOUT")),15000);})
    ]);
   }finally{clearTimeout(saveTimeout);}
@@ -286,7 +286,7 @@ $("submitVote").addEventListener("click",async()=>{
   $("callsign").value="";
  }catch(error){
   console.error("Vote submission failed:",error);
-  voteStatus.textContent=error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.");
+  voteStatus.textContent=error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.message==="ALREADY_VOTED"?"Этот позывной уже голосовал. Повторный голос не принимается.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз."));
   voteStatus.className="status error";
  }finally{button.disabled=false;button.textContent="Отдать голос";}
 });
