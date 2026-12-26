@@ -1,5 +1,8 @@
 name: Import Pliska nominee image
 on:
+  push:
+    paths:
+      - '.github/workflows/import-pliska-image.yml'
   workflow_dispatch:
 permissions:
   contents: write
