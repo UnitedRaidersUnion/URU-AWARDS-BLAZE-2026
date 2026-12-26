@@ -35,7 +35,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 .candidate.selected{border-color:#d8a8ff;box-shadow:0 0 0 1px rgba(216,168,255,.35),0 0 28px rgba(168,85,247,.28)}
 .portrait{height:190px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(168,85,247,.25),transparent 58%),linear-gradient(145deg,#241334,#0a0710);overflow:hidden}
 .portrait:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 45%,rgba(255,255,255,.035) 46%,transparent 48%),repeating-linear-gradient(90deg,transparent 0 35px,rgba(216,168,255,.035) 36px 37px)}
-.portrait img{width:100%;height:100%;object-fit:cover;object-position:center 16%;position:absolute;inset:0}.portrait .sigil{font:54px var(--serif);color:rgba(233,213,255,.72);text-shadow:0 0 22px var(--amethyst)}
+.portrait img{width:100%;height:100%;object-fit:contain;object-position:center center;position:absolute;inset:0;padding:8px;box-sizing:border-box}.portrait.has-image .sigil{display:none}.portrait .sigil{font:54px var(--serif);color:rgba(233,213,255,.72);text-shadow:0 0 22px var(--amethyst)}
 .candidate-info{padding:15px 16px 17px}.candidate-name{font:600 15px var(--serif);letter-spacing:.08em;color:#f1e5ff}.candidate-desc{color:#a99ab7;font-size:17px;line-height:1.25;margin-top:7px;min-height:38px}.choose-mark{display:flex;align-items:center;gap:8px;color:#bfa6d5;font:9px var(--serif);letter-spacing:.18em;text-transform:uppercase;margin-top:13px}.choose-mark:before{content:"";width:12px;height:12px;border:1px solid #8c65a8;border-radius:50%}.selected .choose-mark{color:#e9d5ff}.selected .choose-mark:before{background:var(--amethyst);box-shadow:0 0 12px var(--amethyst);border-color:#e9d5ff}
 .nomination-area{margin-top:38px}.section-title{text-align:center;font:500 27px var(--serif);letter-spacing:.12em;margin:0 0 8px}.section-desc{text-align:center;color:#aa9ab8;font-style:italic;margin:0 auto 22px;max-width:660px}
 .nom-nav-wrap{position:relative;margin:0 0 20px}.nom-nav{display:flex;gap:9px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#70458c transparent;padding:7px 2px 13px;scroll-behavior:smooth;overscroll-behavior-x:contain}
@@ -215,9 +215,9 @@ const allNominationNames = Object.fromEntries(nominations.map(n => [n.id,n.title
 
 function candidateCard(nomination,candidate){
  const selected = choices[nomination.id] === candidate.id;
- const image = candidate.img ? `<img src="${escapeHTML(candidate.img)}" alt="${escapeHTML(candidate.name)}" loading="lazy" decoding="async" onerror="this.remove()">` : "";
+ const image = candidate.img ? `<img src="${escapeHTML(candidate.img)}" alt="${escapeHTML(candidate.name)}" loading="lazy" decoding="async" onerror="this.remove();this.parentElement.classList.remove('has-image')">` : "";
  return `<article class="candidate ${selected?"selected":""}" data-nomination="${escapeHTML(nomination.id)}" data-candidate="${escapeHTML(candidate.id)}" tabindex="0" role="button" aria-pressed="${selected}">
-  <div class="portrait">${image}<span class="sigil">${escapeHTML(nomination.symbol)}</span></div>
+  <div class="portrait ${image?"has-image":""}">${image}<span class="sigil">${escapeHTML(nomination.symbol)}</span></div>
   <div class="candidate-info"><div class="candidate-name">${escapeHTML(candidate.name)}</div><div class="candidate-desc">${escapeHTML(candidate.description)}</div><div class="choose-mark">${selected?"Ваш выбор":"Выбрать претендента"}</div></div>
  </article>`;
 }
