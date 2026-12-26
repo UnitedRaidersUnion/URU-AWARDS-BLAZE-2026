@@ -1,0 +1,25 @@
+name: Import FurryBoy nominee portrait
+on:
+  push:
+    paths:
+      - ".github/workflows/import-furryboy.yml"
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download portrait
+        run: |
+          mkdir -p images
+          curl -fL "https://cdn.discordapp.com/attachments/1577768047564030053/1586472998477627432/5c63f3bb-25b6-442e-bbd4-62934674783c.png?ex=6b316d9e&is=6b301c1e&hm=35caf855ff1bb4e30f36caf1882bd3fa246363ceafe6bb0d305636ba8761a88f&" -o images/furryboy-0930.png
+          file images/furryboy-0930.png
+          test -s images/furryboy-0930.png
+      - name: Commit portrait
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/furryboy-0930.png
+          git commit -m "Add FurryBoy nominee portrait"
+          git push
