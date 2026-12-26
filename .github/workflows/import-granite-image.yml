@@ -1,0 +1,42 @@
+name: Import Granite nominee image
+
+on:
+  push:
+    paths:
+      - ".github/workflows/import-granite-image.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Download and optimize Granite image
+        env:
+          GRANITE: "https://cdn.discordapp.com/attachments/1586328614809632808/1586332688531333131/95318838-ca68-4905-bec9-640fbd83bb25.png?ex=6b30eaf1&is=6b2f9971&hm=1b55a27379ab7d36d87d88e0ecfdec69802d08d69bdd9b7a0ff132757eecedc4&"
+        run: |
+          set -euo pipefail
+          mkdir -p images
+          curl --fail --location --retry 2 --retry-delay 2 --silent --show-error "$GRANITE" -o /tmp/granite.png
+          file /tmp/granite.png
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image, ImageOps
+          im = ImageOps.exif_transpose(Image.open("/tmp/granite.png"))
+          if im.mode not in ("RGB", "RGBA"):
+              im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+          im.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
+          im.save("images/granite.webp", "WEBP", quality=88, method=6)
+          check = Image.open("images/granite.webp")
+          check.verify()
+          print(f"images/granite.webp: {im.width}x{im.height}, {__import__('pathlib').Path('images/granite.webp').stat().st_size} bytes")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/granite.webp
+          git commit -m "Add optimized Granite squad image"
+          git push
