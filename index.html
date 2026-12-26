@@ -145,7 +145,8 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
    <h3 style="font:14px var(--serif);letter-spacing:.12em;color:var(--gold)">ЖУРНАЛ ПРОГОЛОСОВАВШИХ</h3>
    <table><thead><tr><th>ПОЗЫВНОЙ</th><th>ВЫБОР</th><th>ВРЕМЯ</th></tr></thead><tbody id="journalBody"></tbody></table>
   </div>
-  <div class="admin-actions"><button class="ornate-btn" id="refreshAdmin">Обновить данные</button><button class="ornate-btn" id="closeAdmin">Скрыть панель</button></div>
+  <div class="journal"><h3 style="font:14px var(--serif);letter-spacing:.12em;color:var(--gold)">ПРЕДЛОЖЕННЫЕ КАНДИДАТЫ</h3><table><thead><tr><th>НОМИНАЦИЯ</th><th>КАНДИДАТ</th><th>ОБОСНОВАНИЕ</th><th>ВРЕМЯ</th></tr></thead><tbody id="proposalJournalBody"></tbody></table></div>
+ <div class="admin-actions"><button class="ornate-btn" id="refreshAdmin">Обновить данные</button><button class="ornate-btn" id="closeAdmin">Скрыть панель</button></div>
  </section>
  <footer class="footer">✦ United Raiders Union · URU Awards 2026 · For the Union ✦</footer>
 </main>
@@ -239,7 +240,17 @@ function handleCardClick(event){
  selectCandidate(card.dataset.nomination,card.dataset.candidate);
 }
 $("kingCards").addEventListener("click",handleCardClick);
-$("nomPanel").addEventListener("click",handleCardClick);\nasync function submitCandidateProposal(event){\n const form=event.target.closest("form[data-proposal-nomination]");if(!form)return;event.preventDefault();\n const n=nominations.find(x=>x.id===form.dataset.proposalNomination);if(!n)return;\n const name=String(form.elements.candidateName.value||"").trim();const reason=String(form.elements.reason.value||"").trim();const status=form.querySelector(".proposal-status");const submit=form.querySelector("button[type=submit]");\n if(name.length<2){status.textContent="Укажите имя или позывной кандидата.";status.className="proposal-status error";return;}\n submit.disabled=true;submit.textContent="Отправляем...";\n try{await addDoc(collection(db,"candidate_proposals"),{nominationId:n.id,nominationTitle:n.title,candidateName:name,reason,timestamp:serverTimestamp(),status:"pending"});form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";}\n catch(error){console.error("Candidate proposal failed:",error);status.textContent="Не удалось отправить предложение. Попробуйте позже.";status.className="proposal-status error";}\n finally{submit.disabled=false;submit.textContent="Предложить";}\n}\n$("kingCards").addEventListener("submit",submitCandidateProposal);\n$("nomPanel").addEventListener("submit",submitCandidateProposal);
+$("nomPanel").addEventListener("click",handleCardClick);\nasync function submitCandidateProposal(event){
+ const form=event.target.closest("form[data-proposal-nomination]");if(!form)return;event.preventDefault();
+ const n=nominations.find(x=>x.id===form.dataset.proposalNomination);if(!n)return;
+ const name=String(form.elements.candidateName.value||"").trim();const reason=String(form.elements.reason.value||"").trim();const status=form.querySelector(".proposal-status");const submit=form.querySelector("button[type=submit]");
+ if(name.length<2){status.textContent="Укажите имя или позывной кандидата.";status.className="proposal-status error";return;}
+ submit.disabled=true;submit.textContent="Отправляем...";
+ try{await addDoc(collection(db,"candidate_proposals"),{nominationId:n.id,nominationTitle:n.title,candidateName:name,reason,timestamp:serverTimestamp(),status:"pending"});form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";}
+ catch(error){console.error("Candidate proposal failed:",error);status.textContent="Не удалось отправить предложение. Попробуйте позже.";status.className="proposal-status error";}
+ finally{submit.disabled=false;submit.textContent="Предложить";}
+}
+$("kingCards").addEventListener("submit",submitCandidateProposal);\n$("nomPanel").addEventListener("submit",submitCandidateProposal);
 $("kingCards").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
 $("nomPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".candidate");if(c){e.preventDefault();selectCandidate(c.dataset.nomination,c.dataset.candidate)}}});
 $("nomNav").addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(!b)return;activeNomination=Number(b.dataset.index);renderNomination();});
@@ -350,13 +361,18 @@ async function loadAdmin(){
  try{
   const snapshot=await getDocs(collection(db,"votes"));
   const votes=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  renderAdmin(votes);
+  const proposalsSnapshot=await getDocs(collection(db,"candidate_proposals"));
+  renderAdmin(votes);renderProposals(proposalsSnapshot.docs.map(d=>({id:d.id,...d.data()})));
  }catch(error){
   console.error("Admin load failed:",error);
   $("adminSummary").textContent="Не удалось загрузить архив. Проверь правила доступа Firestore.";
   $("statsGrid").innerHTML="";
   $("journalBody").innerHTML="";
  }
+}
+function renderProposals(proposals){
+ const sorted=proposals.sort((a,b)=>(b.timestamp?.toMillis?.()||0)-(a.timestamp?.toMillis?.()||0));
+ $("proposalJournalBody").innerHTML=sorted.map(p=>{const date=p.timestamp?.toDate?p.timestamp.toDate().toLocaleString("ru-RU"):"";return `<tr><td>${escapeHTML(p.nominationTitle||p.nominationId||"—")}</td><td>${escapeHTML(p.candidateName||"—")}</td><td>${escapeHTML(p.reason||"—")}</td><td>${escapeHTML(date)}</td></tr>`;}).join("")||`<tr><td colspan="4">Предложений пока нет.</td></tr>`;
 }
 function renderAdmin(votes){
  $("adminSummary").textContent=`Всего принято голосов: ${votes.length}. Данные получены напрямую из Firestore.`;
