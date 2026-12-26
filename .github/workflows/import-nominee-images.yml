@@ -1,6 +1,7 @@
 name: Import nominee portraits
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/import-nominee-images.yml"
