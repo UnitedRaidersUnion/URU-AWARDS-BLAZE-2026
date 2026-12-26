@@ -17,6 +17,7 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 
 from config import BOT_TOKEN
+from web_auth import start_auth_server
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -324,6 +325,7 @@ class LetterBot(discord.Client):
         names = ", ".join(f"/{cmd.name}" for cmd in synced) or "нет"
         log.info("Slash-команды зарегистрированы: %s (всего: %d)", names, len(synced))
         self.vote_watcher.start()
+        await start_auth_server(bot, db)
 
     async def on_ready(self) -> None:
         log.info("Бот запущен: %s (ID: %s)", self.user, self.user.id)
