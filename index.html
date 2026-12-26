@@ -43,7 +43,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 .nom-nav button:hover,.nom-nav button.active{background:rgba(91,42,126,.42);border-color:var(--glow);color:#f0ddff;box-shadow:inset 0 0 18px rgba(168,85,247,.12)}
 .nom-panel{padding:27px 26px 30px;min-height:360px}.nom-panel h3{text-align:center;font:600 clamp(19px,3vw,26px) var(--serif);letter-spacing:.1em;margin:0 0 8px}.nom-panel .description{text-align:center;color:#b4a3c2;max-width:720px;margin:0 auto 24px;line-height:1.35;font-style:italic}
 .vote-area{margin:55px 0 20px;padding:34px 30px}.vote-area h2{text-align:center;font:500 26px var(--serif);letter-spacing:.12em;margin:0 0 10px}.vote-area>p{text-align:center;color:#b3a2c0;margin:0 auto 25px;max-width:650px}
-.form-row{display:flex;gap:12px;max-width:650px;margin:0 auto}.turnstile-wrap{display:flex;justify-content:center;max-width:650px;margin:22px auto 8px;min-height:65px}.turnstile-note{text-align:center;color:#a997b7;font-size:14px;margin:4px auto 0;max-width:650px}.callsign{flex:1;min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.35);padding:14px 16px;color:#f2e5ff;outline:none}.callsign:focus{border-color:var(--glow);box-shadow:0 0 0 2px rgba(168,85,247,.15)}.callsign::placeholder{color:#796987}
+.form-row{display:flex;gap:12px;max-width:650px;margin:0 auto}.callsign{flex:1;min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.35);padding:14px 16px;color:#f2e5ff;outline:none}.callsign:focus{border-color:var(--glow);box-shadow:0 0 0 2px rgba(168,85,247,.15)}.callsign::placeholder{color:#796987}
 .submit-btn,.ornate-btn{border:1px solid #b98bd8;background:linear-gradient(135deg,#65338b,#321747);padding:13px 22px;color:#fff0ff;font:11px var(--serif);letter-spacing:.13em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 20px rgba(90,35,130,.2);transition:.2s}.submit-btn:hover,.ornate-btn:hover{filter:brightness(1.2);box-shadow:0 0 24px rgba(168,85,247,.3)}.submit-btn:disabled{opacity:.5;cursor:wait}
 .status{text-align:center;min-height:25px;margin:17px auto 0;color:#d7b7ed;font-size:17px}.status.error{color:#ff9baf}.status.success{color:#b9f3ce}
 .music-toggle{position:fixed;right:20px;bottom:20px;z-index:10;width:44px;height:44px;border-radius:50%;border:1px solid rgba(216,168,255,.45);background:rgba(13,7,21,.88);color:#e9d5ff;cursor:pointer;box-shadow:0 0 20px rgba(168,85,247,.18);font-size:17px}
@@ -123,8 +123,6 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
   <div class="section-kicker" style="text-align:center">Seal your choices</div>
   <h2>ЗАКРЕПИТЬ СВОЙ ВЫБОР</h2>
   <p>Введи личный позывной без символов Discord-тега. Перед отправкой проверь, что выбрал претендента во всех номинациях.</p>
-  <div class="turnstile-wrap"><div id="turnstile-container"></div></div>
-  <p class="turnstile-note">Подтверди, что ты не робот, чтобы отправить голос.</p>
   <div class="form-row">
    <input class="callsign" id="callsign" type="text" maxlength="32" autocomplete="off" placeholder="Твой позывной" aria-label="Личный позывной">
    <button class="submit-btn" id="submitVote">Отдать голос</button>
@@ -169,32 +167,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-
-// Cloudflare Turnstile: вставь Site Key и URL опубликованного Worker.
-// Secret Key хранится ТОЛЬКО в настройках Cloudflare Worker.
-const TURNSTILE_SITE_KEY = "PASTE_CLOUDFLARE_TURNSTILE_SITE_KEY";
-const TURNSTILE_VERIFY_URL = "PASTE_CLOUDFLARE_WORKER_VERIFY_URL";
-let turnstileWidgetId = null;
-let turnstileToken = "";
-function loadTurnstile(){
- if(!TURNSTILE_SITE_KEY.startsWith("0x") || !TURNSTILE_VERIFY_URL.startsWith("https://")) return;
- const script=document.createElement("script");
- script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
- script.async=true;script.defer=true;
- script.onload=()=>{
-  if(!window.turnstile)return;
-  turnstileWidgetId=window.turnstile.render("#turnstile-container",{
-   sitekey:TURNSTILE_SITE_KEY,
-   theme:"dark",
-   callback:token=>{turnstileToken=token;},
-   "expired-callback":()=>{turnstileToken="";},
-   "error-callback":()=>{turnstileToken="";}
-  });
- };
- script.onerror=()=>{const note=document.querySelector(".turnstile-note");if(note)note.textContent="Не удалось загрузить CAPTCHA. Обнови страницу.";};
- document.head.appendChild(script);
-}
-loadTurnstile();
 
 // РЕДАКТИРУЙ ИМЕНА, ОПИСАНИЯ И img В ЭТОМ МАССИВЕ.
 // img: "" означает декоративную заглушку с символом номинации.
@@ -294,36 +266,11 @@ $("submitVote").addEventListener("click",async()=>{
  if(missing.length){voteStatus.textContent="Не все номинации заполнены. Осталось выбрать: "+missing.map(n=>n.title).join(", ")+ ".";voteStatus.className="status error";return;}
  const cleanId=callsign.toLocaleLowerCase("ru-RU").replace(/\s+/g," ").trim();
  if(cleanId.length<2||cleanId.length>48){voteStatus.textContent="Позывной должен содержать от 2 до 48 символов.";voteStatus.className="status error";return;}
- if(!TURNSTILE_SITE_KEY.startsWith("0x") || !TURNSTILE_VERIFY_URL.startsWith("https://")){
-  voteStatus.textContent="CAPTCHA ещё не настроена администратором. Голосование временно недоступно.";
-  voteStatus.className="status error";return;
- }
- if(!turnstileToken){
-  voteStatus.textContent="Сначала пройди проверку CAPTCHA.";
-  voteStatus.className="status error";return;
- }
- const captchaToken=turnstileToken;
  const voteId=await sha256Hex(cleanId);
  const localKey="uru_awards_voted_"+voteId;
  if(localStorage.getItem(localKey)){voteStatus.textContent="Этот позывной уже голосовал на этом устройстве.";voteStatus.className="status error";return;}
- const button=$("submitVote");button.disabled=true;button.textContent="Проверяем CAPTCHA...";
+ const button=$("submitVote");button.disabled=true;button.textContent="Сохраняем голос...";
  try{
-  const captchaController=new AbortController();
-  const captchaTimeout=setTimeout(()=>captchaController.abort(),12000);
-  let captchaResponse;
-  try{
-   captchaResponse=await fetch(TURNSTILE_VERIFY_URL,{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({token:captchaToken}),
-    signal:captchaController.signal
-   });
-  }finally{clearTimeout(captchaTimeout);}
-  const captchaResult=await captchaResponse.json();
-  if(!captchaResponse.ok || !captchaResult.success){
-   turnstileToken="";
-   if(window.turnstile && turnstileWidgetId!==null)window.turnstile.reset(turnstileWidgetId);
-   throw new Error("CAPTCHA verification failed");
-  }
   const savedChoices={};
   for(const n of nominations){const candidate=n.candidates.find(c=>c.id===choices[n.id]);savedChoices[n.id]={candidateId:candidate.id,candidateName:candidate.name,nomination:n.title};}
   button.textContent="Сохраняем голос...";
@@ -335,12 +282,11 @@ $("submitVote").addEventListener("click",async()=>{
    ]);
   }finally{clearTimeout(saveTimeout);}
   localStorage.setItem(localKey,"1");
-  turnstileToken="";if(window.turnstile && turnstileWidgetId!==null)window.turnstile.reset(turnstileWidgetId);
-  voteStatus.textContent="Твой голос принят. Благодарим за участие в URU AWARDS.";voteStatus.className="status success";
+    voteStatus.textContent="Твой голос принят. Благодарим за участие в URU AWARDS.";voteStatus.className="status success";
   $("callsign").value="";
  }catch(error){
   console.error("Vote submission failed:",error);
-  voteStatus.textContent=error.name==="AbortError"?"Сервер CAPTCHA не ответил за 12 секунд. Попробуй ещё раз.":(error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.message==="CAPTCHA verification failed"?"Проверка CAPTCHA не пройдена. Попробуй ещё раз.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.")));
+  voteStatus.textContent=error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.");
   voteStatus.className="status error";
  }finally{button.disabled=false;button.textContent="Отдать голос";}
 });
