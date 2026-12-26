@@ -23,3 +23,4 @@ jobs:
           git add images/furryboy-0930.png
           git commit -m "Add FurryBoy nominee portrait"
           git push
+
