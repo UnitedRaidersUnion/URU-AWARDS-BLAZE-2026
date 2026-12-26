@@ -1,0 +1,6 @@
+name = "uru-awards-turnstile"
+main = "worker.js"
+compatibility_date = "2026-12-26"
+
+[vars]
+ALLOWED_ORIGIN = "https://gefest87908-ux.github.io"
