@@ -1,6 +1,7 @@
 name: Import Granite nominee image
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/import-granite-image.yml"
