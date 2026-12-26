@@ -272,6 +272,10 @@ async def _poll_new_votes() -> None:
     if not hasattr(channel, "send"):
         log.error("ID %s не указывает на текстовый канал.", VOTE_CHANNEL_ID)
         return
+    channel_guild = getattr(channel, "guild", None)
+    if channel_guild is None or channel_guild.id != GUILD_ID:
+        log.error("Канал %s не принадлежит ожидаемому серверу %s.", VOTE_CHANNEL_ID, GUILD_ID)
+        return
 
     for vote_doc in documents:
         vote_id = vote_doc.id
