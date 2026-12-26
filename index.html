@@ -224,7 +224,7 @@ function renderNav(){
 }
 function renderNomination(){
  const n = nominations[activeNomination];
- $("nomPanel").innerHTML = `<h3>${escapeHTML(n.title)}</h3><p class="description">${escapeHTML(n.description)}</p><div class="candidate-grid">${n.candidates.map(c=>candidateCard(n,c)).join("")}</div>${proposalFormHTML(n)}`;
+ $("nomPanel").innerHTML = `<h3>${escapeHTML(n.title)}</h3><p class="description">${escapeHTML(n.description)}</p>${n.id==="creative"?`<p style="text-align:center;margin:10px 0 18px"><a href="https://discord.com/channels/1488458868097945612/1488458869108772871" target="_blank" rel="noopener noreferrer" style="color:#dfb9ff;text-decoration:underline;text-underline-offset:4px">Открыть канал с творчеством в Discord ↗</a></p>`:""}<div class="candidate-grid">${n.candidates.map(c=>candidateCard(n,c)).join("")}</div>${proposalFormHTML(n)}`;
  renderNav();
 }
 function selectCandidate(nominationId,candidateId){
