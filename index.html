@@ -151,8 +151,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
  </section>
  <footer class="footer">✦ United Raiders Union · URU Awards 2026 · For the Union ✦</footer>
 </main>
-<button class="music-toggle" id="musicToggle" aria-label="Выключить звук" title="Mute / Unmute">♫</button>
-<audio id="backgroundMusic" src="music.mp3" loop preload="auto"></audio>
+<audio id="backgroundMusic" src="music.mp3" loop preload="auto" autoplay></audio>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -397,28 +396,18 @@ function renderAdmin(votes){
 $("refreshAdmin").addEventListener("click",loadAdmin);
 $("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
 
-// Музыка: браузер может запретить autoplay до первого жеста пользователя.
-// После первого клика/касания запускаем трек; повторно не ставим его на паузу.
-const music=$("backgroundMusic"),musicButton=$("musicToggle");
+// Фоновая музыка: автоматический запуск и бесконечный повтор без кнопки.
+const music=$("backgroundMusic");
 music.volume=.32;
-let musicStarted=false;
+music.loop=true;
 async function startMusic(){
- if(musicStarted)return;
- try{await music.play();musicStarted=true;musicButton.textContent=music.muted?"♩":"♫";musicButton.setAttribute("aria-label",music.muted?"Включить звук":"Выключить звук");}
- catch(error){/* ждём следующего пользовательского жеста */}
+ try{if(music.paused)await music.play();}
+ catch(error){/* браузер может разрешить звук только после первого взаимодействия */}
 }
 window.addEventListener("load",startMusic,{once:true});
-const firstGesture=()=>{startMusic();window.removeEventListener("pointerdown",firstGesture);window.removeEventListener("keydown",firstGesture);};
-window.addEventListener("pointerdown",firstGesture,{passive:true});
-window.addEventListener("keydown",firstGesture);
-musicButton.addEventListener("click",async()=>{
- if(!musicStarted)await startMusic();
- music.muted=!music.muted;
- musicButton.textContent=music.muted?"♩":"♫";
- musicButton.setAttribute("aria-label",music.muted?"Включить звук":"Выключить звук");
- if(!music.paused) return;
- startMusic();
-});
+const resumeMusic=()=>{startMusic();window.removeEventListener("pointerdown",resumeMusic);window.removeEventListener("keydown",resumeMusic);};
+window.addEventListener("pointerdown",resumeMusic,{passive:true});
+window.addEventListener("keydown",resumeMusic);
 
 // Атмосферный canvas: звёзды, кометы, кристаллы и светлячки.
 const canvas=$("sky"),ctx=canvas.getContext("2d");
