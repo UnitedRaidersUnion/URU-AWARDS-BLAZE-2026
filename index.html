@@ -306,12 +306,18 @@ $("submitVote").addEventListener("click",async()=>{
  const voteId=await sha256Hex(cleanId);
  const localKey="uru_awards_voted_"+voteId;
  if(localStorage.getItem(localKey)){voteStatus.textContent="Этот позывной уже голосовал на этом устройстве.";voteStatus.className="status error";return;}
- const button=$("submitVote");button.disabled=true;button.textContent="Отправка...";
+ const button=$("submitVote");button.disabled=true;button.textContent="Проверяем CAPTCHA...";
  try{
-  const captchaResponse=await fetch(TURNSTILE_VERIFY_URL,{
-   method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({token:captchaToken})
-  });
+  const captchaController=new AbortController();
+  const captchaTimeout=setTimeout(()=>captchaController.abort(),12000);
+  let captchaResponse;
+  try{
+   captchaResponse=await fetch(TURNSTILE_VERIFY_URL,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({token:captchaToken}),
+    signal:captchaController.signal
+   });
+  }finally{clearTimeout(captchaTimeout);}
   const captchaResult=await captchaResponse.json();
   if(!captchaResponse.ok || !captchaResult.success){
    turnstileToken="";
@@ -320,14 +326,21 @@ $("submitVote").addEventListener("click",async()=>{
   }
   const savedChoices={};
   for(const n of nominations){const candidate=n.candidates.find(c=>c.id===choices[n.id]);savedChoices[n.id]={candidateId:candidate.id,candidateName:candidate.name,nomination:n.title};}
-  await setDoc(doc(db,"votes",voteId),{choices:savedChoices,timestamp:serverTimestamp()});
+  button.textContent="Сохраняем голос...";
+  let saveTimeout;
+  try{
+   await Promise.race([
+    setDoc(doc(db,"votes",voteId),{choices:savedChoices,timestamp:serverTimestamp()}),
+    new Promise((_,reject)=>{saveTimeout=setTimeout(()=>reject(new Error("VOTE_SAVE_TIMEOUT")),15000);})
+   ]);
+  }finally{clearTimeout(saveTimeout);}
   localStorage.setItem(localKey,"1");
   turnstileToken="";if(window.turnstile && turnstileWidgetId!==null)window.turnstile.reset(turnstileWidgetId);
   voteStatus.textContent="Твой голос принят. Благодарим за участие в URU AWARDS.";voteStatus.className="status success";
   $("callsign").value="";
  }catch(error){
   console.error("Vote submission failed:",error);
-  voteStatus.textContent=error.message==="CAPTCHA verification failed"?"Проверка CAPTCHA не пройдена. Попробуй ещё раз.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.");
+  voteStatus.textContent=error.name==="AbortError"?"Сервер CAPTCHA не ответил за 12 секунд. Попробуй ещё раз.":(error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.message==="CAPTCHA verification failed"?"Проверка CAPTCHA не пройдена. Попробуй ещё раз.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз.")));
   voteStatus.className="status error";
  }finally{button.disabled=false;button.textContent="Отдать голос";}
 });
