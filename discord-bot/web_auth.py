@@ -28,6 +28,11 @@ def _decode(token,key):
     except Exception: return None
 
 async def start_auth_server(bot,db):
+    required = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "URU_AUTH_SIGNING_SECRET", "URU_AUTH_PUBLIC_URL"]
+    missing = [name for name in required if not os.getenv(name)]
+    if missing:
+        log.warning("OAuth API пока выключен. Не заданы переменные: %s. Discord-бот продолжит обычную работу.", ", ".join(missing))
+        return
     cid=os.environ["DISCORD_CLIENT_ID"]; secret=os.environ["DISCORD_CLIENT_SECRET"]
     signing=os.environ["URU_AUTH_SIGNING_SECRET"]; base=os.environ["URU_AUTH_PUBLIC_URL"].rstrip("/")
     redirect=base+"/auth/callback"; port=int(os.getenv("PORT","8080"))
