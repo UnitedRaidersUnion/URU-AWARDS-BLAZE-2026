@@ -43,7 +43,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 .nom-nav button:hover,.nom-nav button.active{background:rgba(91,42,126,.42);border-color:var(--glow);color:#f0ddff;box-shadow:inset 0 0 18px rgba(168,85,247,.12)}
 .nom-panel{padding:27px 26px 30px;min-height:360px}.nom-panel h3{text-align:center;font:600 clamp(19px,3vw,26px) var(--serif);letter-spacing:.1em;margin:0 0 8px}.nom-panel .description{text-align:center;color:#b4a3c2;max-width:720px;margin:0 auto 24px;line-height:1.35;font-style:italic}
 .vote-area{margin:55px 0 20px;padding:34px 30px}.vote-area h2{text-align:center;font:500 26px var(--serif);letter-spacing:.12em;margin:0 0 10px}.vote-area>p{text-align:center;color:#b3a2c0;margin:0 auto 25px;max-width:650px}
-.form-row{display:flex;gap:12px;max-width:650px;margin:0 auto}.callsign{flex:1;min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.35);padding:14px 16px;color:#f2e5ff;outline:none}.callsign:focus{border-color:var(--glow);box-shadow:0 0 0 2px rgba(168,85,247,.15)}.callsign::placeholder{color:#796987}
+.form-row{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;max-width:650px;margin:0 auto}.hidden{display:none!important}.user-line{text-align:center;color:#d7b7ed;font-size:17px;margin:0 0 10px}
 .submit-btn,.ornate-btn{border:1px solid #b98bd8;background:linear-gradient(135deg,#65338b,#321747);padding:13px 22px;color:#fff0ff;font:11px var(--serif);letter-spacing:.13em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 20px rgba(90,35,130,.2);transition:.2s}.submit-btn:hover,.ornate-btn:hover{filter:brightness(1.2);box-shadow:0 0 24px rgba(168,85,247,.3)}.submit-btn:disabled{opacity:.5;cursor:wait}
 .status{text-align:center;min-height:25px;margin:17px auto 0;color:#d7b7ed;font-size:17px}.status.error{color:#ff9baf}.status.success{color:#b9f3ce}
 #kingCards>.proposal-form{grid-column:1/-1;width:100%;max-width:650px;justify-self:center;box-sizing:border-box}.proposal-form{max-width:650px;margin:24px auto 0;padding:17px;border:1px solid rgba(198,166,106,.25);background:rgba(5,3,10,.42)}.proposal-title{text-align:center;color:var(--gold);font:10px var(--serif);letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}.proposal-fields{display:grid;grid-template-columns:1fr 1.3fr auto;gap:9px}.proposal-fields input{min-width:0;background:rgba(3,2,7,.72);border:1px solid rgba(216,168,255,.3);padding:10px 12px;color:#f2e5ff;outline:none}.proposal-fields input::placeholder{color:#796987}.proposal-fields button{padding:10px 13px;font-size:9px}.proposal-status{text-align:center;min-height:20px;margin-top:9px;color:#bfa6d5;font-size:15px}.proposal-status.error{color:#ff9baf}.proposal-status.success{color:#b9f3ce}@media(max-width:760px){.proposal-fields{grid-template-columns:1fr}.proposal-fields button{min-height:44px}}
@@ -123,10 +123,11 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
  <section class="vote-area panel-frame" id="voteSection">
   <div class="section-kicker" style="text-align:center">Seal your choices</div>
   <h2>ЗАКРЕПИТЬ СВОЙ ВЫБОР</h2>
-  <p>Введи личный позывной без символов Discord-тега. Перед отправкой проверь, что выбрал претендента во всех номинациях.</p>
+  <p>Войдите через Discord, выберите претендента в каждой номинации и отдайте голос. Позывной берётся из вашего Discord-профиля. Один аккаунт — один голос.</p>
+  <div class="user-line hidden" id="userLine"></div>
   <div class="form-row">
-   <input class="callsign" id="callsign" type="text" maxlength="32" autocomplete="off" placeholder="Твой позывной" aria-label="Личный позывной">
-   <button class="submit-btn" id="submitVote">Отдать голос</button>
+   <button class="ornate-btn" id="loginDiscord" type="button">Войти через Discord</button>
+   <button class="submit-btn hidden" id="submitVote" type="button">Отдать голос</button>
   </div>
   <div class="status" id="voteStatus" role="status"></div>
  </section>
@@ -154,20 +155,61 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 <audio id="backgroundMusic" src="https://www.magle.dk/film-music-audio/frederik-magle-loneliness.mp3" loop preload="auto" autoplay></audio>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getFirestore, doc, setDoc, collection, getDocs, serverTimestamp, runTransaction, addDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCayjg1rcgtC3jfInQPNTfyClMyIPmEgew",
-  authDomain: "uru-awards-2026.firebaseapp.com",
-  projectId: "uru-awards-2026",
-  storageBucket: "uru-awards-2026.firebasestorage.app",
-  messagingSenderId: "916551733087",
-  appId: "1:916551733087:web:6ab37b7db5b7cbf3cc70ea"
+const AUTH_API = "https://magnumopus.wispbyte.app"; // Технический адрес API, не отображается в интерфейсе.
+let session = null; // Токен живёт только в памяти страницы.
+const setStatus = (message, type="") => { const el=$("voteStatus"); el.textContent=message; el.className="status "+type; };
+const apiFetch = async (path, options={}) => {
+ const headers={...(options.headers||{})};
+ if(session?.token) headers.Authorization="Bearer "+session.token;
+ const response=await fetch(AUTH_API+path,{...options,headers});
+ const data=await response.json().catch(()=>({}));
+ return {response,data};
 };
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+const errorText = code => ({
+ already_voted:"Вы уже голосовали. Повторный голос не принимается.",
+ voting_closed:"Голосование уже завершено.",
+ unauthorized:"Сессия истекла. Войдите через Discord снова.",
+ invalid_choices:"Проверьте, что выбран кандидат в каждой номинации.",
+ server_error:"Ошибка сервера. Попробуйте позже."
+}[code]||"Не удалось выполнить запрос. Попробуйте позже.");
+function renderAuth(){
+ const login=$("loginDiscord"),vote=$("submitVote"),line=$("userLine");
+ login.classList.toggle("hidden",!!session);
+ vote.classList.toggle("hidden",!session||session.hasVoted);
+ line.classList.toggle("hidden",!session);
+ line.textContent=session?(session.hasVoted?"Вы уже отдали голос. Спасибо за участие.":"Вы вошли как "+session.callsign):"";
+ if(session?.hasVoted){vote.disabled=true;setStatus("Ваш голос уже принят. Повторное голосование невозможно.","success");}
+}
+async function refreshMe(){
+ if(!session)return;
+ const {response,data}=await apiFetch("/api/me");
+ if(!response.ok){session=null;renderAuth();if(response.status===401)setStatus(errorText("unauthorized"),"error");return;}
+ session.callsign=data.callsign||session.callsign;
+ session.hasVoted=!!data.hasVoted;
+ session.isAdmin=data.isAdmin===true;
+ renderAuth();
+}
+async function handleReturn(){
+ const url=new URL(window.location.href);
+ const ticket=url.searchParams.get("discord_ticket");
+ if(!ticket)return;
+ url.searchParams.delete("discord_ticket");
+ window.history.replaceState({},document.title,url.pathname+url.search+url.hash);
+ setStatus("Завершаем вход через Discord...");
+ try{
+  const response=await fetch(AUTH_API+"/api/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"server_error");
+  session={token:data.token,callsign:data.callsign||"",hasVoted:false,isAdmin:false};
+  await refreshMe();
+  if(session)setStatus(session.hasVoted?"Ваш голос уже принят.":"Вы вошли через Discord. Теперь можно голосовать.","success");
+ }catch(error){setStatus(errorText(error.message),"error");}
+ renderAuth();
+}
+$("loginDiscord").addEventListener("click",()=>{
+ const returnUrl=window.location.origin+window.location.pathname;
+ window.location.href=AUTH_API+"/auth/start?return="+encodeURIComponent(returnUrl);
+});
 
 // РЕДАКТИРУЙ ИМЕНА, ОПИСАНИЯ И img В ЭТОМ МАССИВЕ.
 // img: "" означает декоративную заглушку с символом номинации.
@@ -243,8 +285,11 @@ async function submitCandidateProposal(event){
  const name=String(form.elements.candidateName.value||"").trim();const reason=String(form.elements.reason.value||"").trim();const status=form.querySelector(".proposal-status");const submit=form.querySelector("button[type=submit]");
  if(name.length<2){status.textContent="Укажите имя или позывной кандидата.";status.className="proposal-status error";return;}
  submit.disabled=true;submit.textContent="Отправляем...";
- try{await addDoc(collection(db,"candidate_proposals"),{nominationId:n.id,nominationTitle:n.title,candidateName:name,reason,timestamp:serverTimestamp(),status:"pending"});form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";}
- catch(error){console.error("Candidate proposal failed:",error);status.textContent="Не удалось отправить предложение. Попробуйте позже.";status.className="proposal-status error";}
+ const response=await fetch(AUTH_API+"/api/proposals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nominationId:n.id,candidateName:name,reason})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"server_error");
+  form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";
+ }catch(error){console.error("Candidate proposal failed:",error);status.textContent=errorText(error.message);status.className="proposal-status error";}
  finally{submit.disabled=false;submit.textContent="Предложить";}
 }
 $("kingCards").addEventListener("submit",submitCandidateProposal);
@@ -254,50 +299,26 @@ $("nomPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){co
 $("nomNav").addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(!b)return;activeNomination=Number(b.dataset.index);renderNomination();});
 renderKing();renderNomination();
 
-// Позывной: запрещаем Discord-разделители и управляющие символы.
-$("callsign").addEventListener("input",e=>{
- e.target.value=e.target.value.replace(/[#@]/g,"").replace(/[\u0000-\u001F\u007F]/g,"");
-});
-
 const voteStatus=$("voteStatus");
 const VOTING_DEADLINE = Date.UTC(2026, 11, 31, 21, 0, 0); // 01.01.2027 00:00 МСК
 const votingOpen = () => Date.now() < VOTING_DEADLINE;
-async function sha256Hex(value){
- const bytes=new TextEncoder().encode(value);
- const digest=await crypto.subtle.digest("SHA-256",bytes);
- return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-}
 $("submitVote").addEventListener("click",async()=>{
- const callsign=$("callsign").value.trim().replace(/[#@]/g,"");
- if(!votingOpen()){voteStatus.textContent="Голосование завершено. Результаты публикуются.";voteStatus.className="status error";await publishResults();return;}
- if(!callsign){voteStatus.textContent="Сначала введи свой позывной.";voteStatus.className="status error";return;}
+ if(!session){setStatus("Сначала войдите через Discord.","error");return;}
+ if(!votingOpen()){setStatus("Голосование завершено. Результаты публикуются.","error");await publishResults();return;}
  const missing=nominations.filter(n=>!choices[n.id]);
- if(missing.length){voteStatus.textContent="Не все номинации заполнены. Осталось выбрать: "+missing.map(n=>n.title).join(", ")+ ".";voteStatus.className="status error";return;}
- const cleanId=callsign.toLocaleLowerCase("ru-RU").replace(/\s+/g," ").trim();
- if(cleanId.length<2||cleanId.length>48){voteStatus.textContent="Позывной должен содержать от 2 до 48 символов.";voteStatus.className="status error";return;}
- const voteId=await sha256Hex(cleanId);
- const localKey="uru_awards_voted_"+voteId;
- if(localStorage.getItem(localKey)){voteStatus.textContent="Этот позывной уже голосовал на этом устройстве.";voteStatus.className="status error";return;}
+ if(missing.length){setStatus("Не все номинации заполнены. Осталось выбрать: "+missing.map(n=>n.title).join(", ")+".","error");return;}
  const button=$("submitVote");button.disabled=true;button.textContent="Сохраняем голос...";
  try{
   const savedChoices={};
   for(const n of nominations){const candidate=n.candidates.find(c=>c.id===choices[n.id]);savedChoices[n.id]={candidateId:candidate.id,candidateName:candidate.name,nomination:n.title};}
-  button.textContent="Сохраняем голос...";
-  let saveTimeout;
-  try{
-   await Promise.race([
-    runTransaction(db,async(transaction)=>{const voteRef=doc(db,"votes",voteId);const existing=await transaction.get(voteRef);if(existing.exists())throw new Error("ALREADY_VOTED");transaction.set(voteRef,{callsign:callsign,choices:savedChoices,timestamp:serverTimestamp()});}),
-    new Promise((_,reject)=>{saveTimeout=setTimeout(()=>reject(new Error("VOTE_SAVE_TIMEOUT")),15000);})
-   ]);
-  }finally{clearTimeout(saveTimeout);}
-  localStorage.setItem(localKey,"1");
-    voteStatus.textContent="Твой голос принят. Благодарим за участие в URU AWARDS.";voteStatus.className="status success";
-  $("callsign").value="";
+  const {response,data}=await apiFetch("/api/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({choices:savedChoices})});
+  if(!response.ok)throw new Error(data.error||"server_error");
+  session.hasVoted=true;renderAuth();
+  setStatus("Твой голос принят. Благодарим за участие в URU AWARDS.","success");
  }catch(error){
-  console.error("Vote submission failed:",error);
-  voteStatus.textContent=error.message==="VOTE_SAVE_TIMEOUT"?"Firebase не ответил за 15 секунд. Голос не подтверждён — проверь подключение и попробуй ещё раз.":(error.message==="ALREADY_VOTED"?"Этот позывной уже голосовал. Повторный голос не принимается.":(error.code==="permission-denied"?"Этот позывной уже голосовал или голосование закрыто.":"Не удалось отправить голос. Проверь подключение и попробуй ещё раз."));
-  voteStatus.className="status error";
- }finally{button.disabled=false;button.textContent="Отдать голос";}
+  if(error.message==="already_voted"){session.hasVoted=true;renderAuth();}
+  setStatus(errorText(error.message),"error");
+ }finally{button.disabled=!!session?.hasVoted;button.textContent="Отдать голос";}
 });
 
 function updateCountdown(){
@@ -312,6 +333,7 @@ function updateCountdown(){
  }
 }
 let resultsPublished=false;
+let resultsPublished=false;
 async function publishResults(){
  if(resultsPublished||Date.now()<VOTING_DEADLINE)return;
  resultsPublished=true;
@@ -319,16 +341,12 @@ async function publishResults(){
  $("resultsSummary").textContent="Голосование закрыто. Загружаем окончательные результаты...";
  $("publicResultList").innerHTML="";
  try{
-  const snapshot=await getDocs(collection(db,"votes"));
-  const votes=snapshot.docs.map(d=>d.data());
+  const response=await fetch(AUTH_API+"/api/results");
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"server_error");
   const cards=nominations.map(n=>{
-   const counts=Object.fromEntries(n.candidates.map(c=>[c.id,0]));
-   for(const vote of votes){
-    const picked=vote.choices?.[n.id];
-    const candidateId=typeof picked==="string"?picked:picked?.candidateId;
-    if(Object.prototype.hasOwnProperty.call(counts,candidateId))counts[candidateId]++;
-   }
-   const ranked=n.candidates.map(c=>({...c,count:counts[c.id]||0})).sort((a,b)=>b.count-a.count);
+   const counts=data.results?.[n.id]||{};
+   const ranked=n.candidates.map(c=>({...c,count:Number(counts[c.id]||0)})).sort((a,b)=>b.count-a.count);
    const max=ranked[0]?.count||0;
    const winners=ranked.filter(c=>c.count===max&&max>0);
    const winnerText=winners.length?winners.map(c=>escapeHTML(c.name)).join(" / "):"Нет голосов";
@@ -336,61 +354,65 @@ async function publishResults(){
    return `<article class="result-card"><h3>${escapeHTML(n.title)}</h3><div class="result-winner">${winnerText}</div><div class="result-votes">${max} ${max===1?"ГОЛОС":"ГОЛОСОВ"}</div>${runner?`<div class="result-runner">${runner}</div>`:""}</article>`;
   }).join("");
   $("publicResultList").innerHTML=cards;
-  $("resultsSummary").textContent=`Окончательные итоги опубликованы автоматически. Всего учтено голосов: ${votes.length}.`;
+  $("resultsSummary").textContent=`Окончательные итоги опубликованы автоматически. Всего учтено голосов: ${Number(data.totalVotes||0)}.`;
  }catch(error){
   console.error("Public results failed:",error);
-  $("resultsSummary").textContent="Срок голосования завершён, но результаты пока недоступны. Проверьте правила доступа Firestore для чтения голосов после 01.01.2027 00:00 МСК.";
+  $("resultsSummary").textContent="Срок голосования завершён, но результаты пока недоступны. Попробуйте обновить страницу позже.";
   resultsPublished=false;
  }
 }
+renderAuth();
+handleReturn();
 updateCountdown();
 setInterval(updateCountdown,1000);
 
-// Скрытая панель: пять быстрых нажатий по заголовку.
+// Админ-панель открывается только после проверки Discord ID на сервере.
 let titleClicks=0,titleTimer=null;
-$("mainTitle").addEventListener("click",()=>{
- titleClicks++;clearTimeout(titleTimer);
- titleTimer=setTimeout(()=>titleClicks=0,1500);
- if(titleClicks>=5){titleClicks=0;const password=prompt("Введите пароль доступа к архиву:");if(password==="2026")loadAdmin();else if(password!==null)alert("Неверный пароль.");}
+$("mainTitle").addEventListener("click",async()=>{
+ titleClicks++;clearTimeout(titleTimer);titleTimer=setTimeout(()=>titleClicks=0,1500);
+ if(titleClicks>=5){
+  titleClicks=0;
+  if(!session){setStatus("Сначала войдите через Discord.","error");return;}
+  await refreshMe();
+  if(!session?.isAdmin){setStatus("Доступ к архиву запрещён.","error");return;}
+  await loadAdmin();
+ }
 });
 async function loadAdmin(){
+ if(!session){$("adminPanel").classList.remove("visible");setStatus("Сначала войдите через Discord.","error");return;}
  $("adminPanel").classList.add("visible");
- $("adminSummary").textContent="Загружаем архив голосов...";
+ $("adminSummary").textContent="Проверяем права и загружаем архив...";
  try{
-  const snapshot=await getDocs(collection(db,"votes"));
-  const votes=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-  const proposalsSnapshot=await getDocs(collection(db,"candidate_proposals"));
-  renderAdmin(votes);renderProposals(proposalsSnapshot.docs.map(d=>({id:d.id,...d.data()})));
+  const {response,data}=await apiFetch("/api/admin/data");
+  if(response.status===401){session=null;renderAuth();$("adminPanel").classList.remove("visible");setStatus(errorText("unauthorized"),"error");return;}
+  if(response.status===403){$("adminPanel").classList.remove("visible");setStatus("Доступ к архиву запрещён.","error");return;}
+  if(!response.ok)throw new Error(data.error||"server_error");
+  renderAdmin(data.votes||[]);renderProposals(data.proposals||[]);
  }catch(error){
   console.error("Admin load failed:",error);
-  $("adminSummary").textContent="Не удалось загрузить архив. Проверь правила доступа Firestore.";
-  $("statsGrid").innerHTML="";
-  $("journalBody").innerHTML="";
+  $("adminSummary").textContent="Не удалось загрузить архив. Проверьте соединение с сервером.";
+  $("statsGrid").innerHTML="";$("journalBody").innerHTML="";
  }
 }
+function toDate(value){if(!value)return null;const d=new Date(value);return Number.isNaN(d.getTime())?null:d;}
 function renderProposals(proposals){
- const sorted=proposals.sort((a,b)=>(b.timestamp?.toMillis?.()||0)-(a.timestamp?.toMillis?.()||0));
- $("proposalJournalBody").innerHTML=sorted.map(p=>{const date=p.timestamp?.toDate?p.timestamp.toDate().toLocaleString("ru-RU"):"";return `<tr><td>${escapeHTML(p.nominationTitle||p.nominationId||"—")}</td><td>${escapeHTML(p.candidateName||"—")}</td><td>${escapeHTML(p.reason||"—")}</td><td>${escapeHTML(date)}</td></tr>`;}).join("")||`<tr><td colspan="4">Предложений пока нет.</td></tr>`;
+ const sorted=proposals.sort((a,b)=>(toDate(b.timestamp)?.getTime()||0)-(toDate(a.timestamp)?.getTime()||0));
+ $("proposalJournalBody").innerHTML=sorted.map(p=>`<tr><td>${escapeHTML(p.nominationTitle||p.nominationId||"—")}</td><td>${escapeHTML(p.candidateName||"—")}</td><td>${escapeHTML(p.reason||"—")}</td><td>${escapeHTML(toDate(p.timestamp)?.toLocaleString("ru-RU")||"")}</td></tr>`).join("")||`<tr><td colspan="4">Предложений пока нет.</td></tr>`;
 }
 function renderAdmin(votes){
- $("adminSummary").textContent=`Всего принято голосов: ${votes.length}. Данные получены напрямую из Firestore.`;
+ $("adminSummary").textContent=`Всего принято голосов: ${votes.length}. Данные получены с защищённого сервера.`;
  $("statsGrid").innerHTML=nominations.map(n=>{
   const counts=Object.fromEntries(n.candidates.map(c=>[c.id,0]));
   for(const vote of votes){const item=vote.choices?.[n.id];const id=typeof item==="string"?item:item?.candidateId;if(id in counts)counts[id]++;}
-  return `<div class="stat-card"><div class="stat-title">${escapeHTML(n.title)}</div>${n.candidates.map(c=>{
-   const count=counts[c.id]||0,pct=votes.length?Math.round(count/votes.length*100):0;
-   return `<div class="stat-line"><span>${escapeHTML(c.name)}</span><strong>${count} · ${pct}%</strong></div><div class="bar"><span style="width:${pct}%"></span></div>`;
-  }).join("")}</div>`;
+  return `<div class="stat-card"><div class="stat-title">${escapeHTML(n.title)}</div>${n.candidates.map(c=>{const count=counts[c.id]||0,pct=votes.length?Math.round(count/votes.length*100):0;return `<div class="stat-line"><span>${escapeHTML(c.name)}</span><strong>${count} · ${pct}%</strong></div><div class="bar"><span style="width:${pct}%"></span></div>`;}).join("")}</div>`;
  }).join("");
  $("journalBody").innerHTML=votes.map(v=>{
-  const date=v.timestamp?.toDate?v.timestamp.toDate().toLocaleString("ru-RU"):"";
-  const picked=nominations.map(n=>{const x=v.choices?.[n.id];const name=typeof x==="string"?(n.candidates.find(c=>c.id===x)?.name||x):(x?.candidateName||"Не указано");return `${n.title}: ${name}`;}).join("<br>");
-  return `<tr><td>${escapeHTML(v.callsign||v.id)}</td><td>${picked}</td><td>${escapeHTML(date)}</td></tr>`;
+  const picked=nominations.map(n=>{const x=v.choices?.[n.id];const name=typeof x==="string"?(n.candidates.find(c=>c.id===x)?.name||x):(x?.candidateName||"Не указано");return `${escapeHTML(n.title)}: ${escapeHTML(name)}`;}).join("<br>");
+  return `<tr><td>${escapeHTML(v.callsign||v.id)}</td><td>${picked}</td><td>${escapeHTML(toDate(v.timestamp)?.toLocaleString("ru-RU")||"")}</td></tr>`;
  }).join("");
 }
 $("refreshAdmin").addEventListener("click",loadAdmin);
 $("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
-
 // Фоновая музыка: немедленная попытка запуска при открытии страницы.
 const music=$("backgroundMusic");
 music.volume=.32;
