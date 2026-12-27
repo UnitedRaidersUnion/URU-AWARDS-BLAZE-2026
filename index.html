@@ -285,12 +285,15 @@ async function submitCandidateProposal(event){
  const name=String(form.elements.candidateName.value||"").trim();const reason=String(form.elements.reason.value||"").trim();const status=form.querySelector(".proposal-status");const submit=form.querySelector("button[type=submit]");
  if(name.length<2){status.textContent="Укажите имя или позывной кандидата.";status.className="proposal-status error";return;}
  submit.disabled=true;submit.textContent="Отправляем...";
- const response=await fetch(AUTH_API+"/api/proposals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nominationId:n.id,candidateName:name,reason})});
+ try{
+  const response=await fetch(AUTH_API+"/api/proposals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nominationId:n.id,candidateName:name,reason})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"server_error");
   form.reset();status.textContent="Предложение отправлено на рассмотрение.";status.className="proposal-status success";
- }catch(error){console.error("Candidate proposal failed:",error);status.textContent=errorText(error.message);status.className="proposal-status error";}
- finally{submit.disabled=false;submit.textContent="Предложить";}
+ }catch(error){
+  console.error("Candidate proposal failed:",error);
+  status.textContent=errorText(error.message);status.className="proposal-status error";
+ }finally{submit.disabled=false;submit.textContent="Предложить";}
 }
 $("kingCards").addEventListener("submit",submitCandidateProposal);
 $("nomPanel").addEventListener("submit",submitCandidateProposal);
