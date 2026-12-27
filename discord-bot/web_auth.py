@@ -76,7 +76,7 @@ async def start_auth_server(bot, db):
     redirect_uri = public_url + "/auth/callback"
     port = int(os.getenv("PORT", "8080"))
     # Единственный администратор панели URU Awards.
-    admin_ids = {"862351253337014352"}
+    admin_ids = {"1017865361951035483"}
 
     def cors(response, origin):
         if origin in ORIGINS:
