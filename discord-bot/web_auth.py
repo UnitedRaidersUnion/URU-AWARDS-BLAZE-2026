@@ -220,7 +220,7 @@ async def start_auth_server(bot, db):
                 if not isinstance(choice, dict) or choice.get("candidateId") not in ALLOWED[nomination_id]:
                     return reply({"error": "invalid_choices"}, 400, origin)
             user_id = payload["sub"]
-            vote_id = hashlib.sha256(("discord:" + user_id).encode()).hexdigest()
+            vote_id = hashlib.sha256(("discord:uru-awards-vote-v2:" + user_id).encode()).hexdigest()
             voter_ref = db.collection("discord_voters").document(user_id)
             vote_ref = db.collection("votes").document(vote_id)
 
@@ -355,13 +355,15 @@ async def start_auth_server(bot, db):
             try:
                 votes_deleted = delete_collection("votes")
                 voters_deleted = delete_collection("discord_voters")
+                notification_markers_deleted = delete_collection("discord_vote_notifications")
                 reset_ref.set({
                     "status": "completed",
                     "votesDeleted": votes_deleted,
                     "voterLocksDeleted": voters_deleted,
+                    "notificationMarkersDeleted": notification_markers_deleted,
                     "completedAt": firestore.SERVER_TIMESTAMP,
                 }, merge=True)
-                return votes_deleted, voters_deleted
+                return votes_deleted, voters_deleted, notification_markers_deleted
             except Exception:
                 reset_ref.set({
                     "status": "failed",
@@ -370,15 +372,16 @@ async def start_auth_server(bot, db):
                 raise
 
         try:
-            votes_deleted, voters_deleted = await asyncio.to_thread(perform_reset)
+            votes_deleted, voters_deleted, notification_markers_deleted = await asyncio.to_thread(perform_reset)
             log.warning(
-                "URU Awards votes reset by Discord account %s: deleted %s votes and %s voter locks",
-                payload["sub"], votes_deleted, voters_deleted
+                "URU Awards votes reset by Discord account %s: deleted %s votes, %s voter locks, and %s notification markers",
+                payload["sub"], votes_deleted, voters_deleted, notification_markers_deleted
             )
             return reply({
                 "ok": True,
                 "votesDeleted": votes_deleted,
                 "voterLocksDeleted": voters_deleted,
+                "notificationMarkersDeleted": notification_markers_deleted,
                 "proposalsPreserved": True,
                 "resetCompleted": True,
             }, 200, origin)
