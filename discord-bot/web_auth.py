@@ -28,6 +28,10 @@ NOMINATION_TITLES = {
 states, tickets = {}, {}
 proposal_hits = {}
 
+
+class AlreadyVotedError(Exception):
+    """Raised only when this Discord account already has a stored vote."""
+
 def _b64(value):
     return base64.urlsafe_b64encode(value).rstrip(b"=").decode()
 
@@ -195,7 +199,12 @@ async def start_auth_server(bot, db):
         if datetime.now(timezone.utc) >= DEADLINE:
             return reply({"error": "voting_closed"}, 403, origin)
         try:
-            data = await request.json()
+            try:
+                data = await request.json()
+            except (json.JSONDecodeError, ValueError):
+                return reply({"error": "invalid_json"}, 400, origin)
+            if not isinstance(data, dict):
+                return reply({"error": "invalid_json"}, 400, origin)
             choices = data.get("choices")
             if not isinstance(choices, dict) or set(choices) != set(ALLOWED):
                 return reply({"error": "invalid_choices"}, 400, origin)
@@ -212,7 +221,7 @@ async def start_auth_server(bot, db):
                 old_voter = voter_ref.get(transaction=transaction)
                 old_vote = vote_ref.get(transaction=transaction)
                 if old_voter.exists or old_vote.exists:
-                    raise ValueError("ALREADY_VOTED")
+                    raise AlreadyVotedError()
                 transaction.set(voter_ref, {
                     "discordId": user_id, "callsign": payload["nick"],
                     "voteId": vote_id, "timestamp": firestore.SERVER_TIMESTAMP,
@@ -224,13 +233,14 @@ async def start_auth_server(bot, db):
 
             transaction = db.transaction()
             await asyncio.to_thread(save, transaction)
+            log.info("Vote stored successfully for Discord account %s", user_id)
             return reply({"ok": True, "callsign": payload["nick"]}, 200, origin)
-        except ValueError as error:
-            if str(error) == "ALREADY_VOTED":
-                return reply({"error": "already_voted"}, 409, origin)
-            return reply({"error": "invalid_request"}, 400, origin)
+        except AlreadyVotedError:
+            return reply({"error": "already_voted"}, 409, origin)
         except Exception:
-            log.exception("Vote API error")
+            # Do not misreport Firestore/SDK ValueErrors as malformed client requests.
+            # The full traceback is required to diagnose a failed database write.
+            log.exception("Vote API failed while validating or storing a ballot")
             return reply({"error": "server_error"}, 500, origin)
 
     async def proposals(request):
