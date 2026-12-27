@@ -298,9 +298,15 @@ async def start_auth_server(bot, db):
             def load():
                 votes = [{"id": doc.id, **(doc.to_dict() or {})} for doc in db.collection("votes").stream()]
                 proposals = [{"id": doc.id, **(doc.to_dict() or {})} for doc in db.collection("candidate_proposals").stream()]
-                return votes, proposals
-            votes, proposals_list = await asyncio.to_thread(load)
-            return reply({"votes": _json_safe(votes), "proposals": _json_safe(proposals_list)}, 200, origin)
+                reset_marker = db.collection("system").document("uru_awards_votes_reset_v1").get()
+                reset_completed = reset_marker.exists and (reset_marker.to_dict() or {}).get("status") == "completed"
+                return votes, proposals, reset_completed
+            votes, proposals_list, reset_completed = await asyncio.to_thread(load)
+            return reply({
+                "votes": _json_safe(votes),
+                "proposals": _json_safe(proposals_list),
+                "resetCompleted": reset_completed,
+            }, 200, origin)
         except Exception:
             log.exception("Admin archive load failed")
             return reply({"error": "server_error"}, 500, origin)
