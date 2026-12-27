@@ -152,6 +152,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
  </section>
  <footer class="footer">✦ United Raiders Union · URU Awards 2026 · For the Union ✦<span style="display:block;margin-top:8px;font-size:8px;letter-spacing:.12em;text-transform:none">Music: “Loneliness” by Frederik Magle · CC BY 4.0</span></footer>
 </main>
+<button class="music-toggle" id="musicToggle" type="button" aria-label="Включить музыку" title="Включить музыку">♫</button>
 <audio id="backgroundMusic" src="https://www.magle.dk/film-music-audio/frederik-magle-loneliness.mp3" loop preload="auto" autoplay></audio>
 
 <script type="module">
@@ -417,6 +418,22 @@ $("refreshAdmin").addEventListener("click",loadAdmin);
 $("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
 // Фоновая музыка: немедленная попытка запуска при открытии страницы.
 const music=$("backgroundMusic");
+const musicToggle=$("musicToggle");
+function syncMusicButton(){
+ const playing=!music.paused&&!music.ended;
+ musicToggle.textContent=playing?"Ⅱ":"♫";
+ musicToggle.setAttribute("aria-label",playing?"Выключить музыку":"Включить музыку");
+ musicToggle.title=playing?"Выключить музыку":"Включить музыку";
+}
+musicToggle.addEventListener("click",async()=>{
+ if(music.paused){
+  try{await music.play();musicStarted=true;}
+  catch(error){setStatus("Браузер не смог загрузить музыку. Проверьте подключение.", "error");}
+ }else{music.pause();musicStarted=false;}
+ syncMusicButton();
+});
+music.addEventListener("play",syncMusicButton);
+music.addEventListener("pause",syncMusicButton);
 music.volume=.32;
 music.loop=true;
 music.autoplay=true;
@@ -434,10 +451,11 @@ async function startMusic(){
   // Если браузер запрещает autoplay со звуком, повторяем запуск при первом действии пользователя.
  }
 }
-const resumeMusic=()=>startMusic();
+const resumeMusic=(event)=>{if(event?.target?.closest?.("#musicToggle"))return;startMusic();};
 // Запускаем сразу, не ждём загрузки окна или наведения курсора.
 startMusic();
 music.addEventListener("canplay",startMusic,{once:true});
+syncMusicButton();
 window.addEventListener("load",startMusic,{once:true});
 window.addEventListener("pageshow",startMusic);
 window.addEventListener("pointerdown",resumeMusic,{passive:true});
