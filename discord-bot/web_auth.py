@@ -75,8 +75,16 @@ async def start_auth_server(bot, db):
     public_url = os.environ["URU_AUTH_PUBLIC_URL"].rstrip("/")
     redirect_uri = public_url + "/auth/callback"
     port = int(os.getenv("PORT", "8080"))
-    # Единственный администратор панели URU Awards.
+    # Владелец панели URU Awards всегда имеет доступ.
+    # Дополнительные администраторы при необходимости задаются через URU_ADMIN_DISCORD_IDS.
     admin_ids = {"1017865361951035483"}
+    configured_admin_ids = {
+        value.strip()
+        for value in os.getenv("URU_ADMIN_DISCORD_IDS", "").split(",")
+        if value.strip().isdigit()
+    }
+    admin_ids.update(configured_admin_ids)
+    log.info("URU Awards admin allowlist loaded: %s", ", ".join(sorted(admin_ids)))
 
     def cors(response, origin):
         if origin in ORIGINS:
