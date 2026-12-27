@@ -216,23 +216,28 @@ async def start_auth_server(bot, db):
             voter_ref = db.collection("discord_voters").document(user_id)
             vote_ref = db.collection("votes").document(vote_id)
 
-            @firestore.transactional
-            def save(transaction):
-                old_voter = voter_ref.get(transaction=transaction)
-                old_vote = vote_ref.get(transaction=transaction)
-                if old_voter.exists or old_vote.exists:
-                    raise AlreadyVotedError()
-                transaction.set(voter_ref, {
-                    "discordId": user_id, "callsign": payload["nick"],
-                    "voteId": vote_id, "timestamp": firestore.SERVER_TIMESTAMP,
-                })
-                transaction.set(vote_ref, {
-                    "discordId": user_id, "callsign": payload["nick"],
-                    "choices": choices, "timestamp": firestore.SERVER_TIMESTAMP,
-                })
+            def save_vote_sync():
+                # Create and execute the Firestore transaction in the same worker thread.
+                transaction = db.transaction()
 
-            transaction = db.transaction()
-            await asyncio.to_thread(save, transaction)
+                @firestore.transactional
+                def save(transaction):
+                    old_voter = voter_ref.get(transaction=transaction)
+                    old_vote = vote_ref.get(transaction=transaction)
+                    if old_voter.exists or old_vote.exists:
+                        raise AlreadyVotedError()
+                    transaction.set(voter_ref, {
+                        "discordId": user_id, "callsign": payload["nick"],
+                        "voteId": vote_id, "timestamp": firestore.SERVER_TIMESTAMP,
+                    })
+                    transaction.set(vote_ref, {
+                        "discordId": user_id, "callsign": payload["nick"],
+                        "choices": choices, "timestamp": firestore.SERVER_TIMESTAMP,
+                    })
+
+                save(transaction)
+
+            await asyncio.to_thread(save_vote_sync)
             log.info("Vote stored successfully for Discord account %s", user_id)
             return reply({"ok": True, "callsign": payload["nick"]}, 200, origin)
         except AlreadyVotedError:
