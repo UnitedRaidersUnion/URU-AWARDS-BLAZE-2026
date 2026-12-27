@@ -148,7 +148,11 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
    <table><thead><tr><th>ПОЗЫВНОЙ</th><th>ВЫБОР</th><th>ВРЕМЯ</th></tr></thead><tbody id="journalBody"></tbody></table>
   </div>
   <div class="journal"><h3 style="font:14px var(--serif);letter-spacing:.12em;color:var(--gold)">ПРЕДЛОЖЕННЫЕ КАНДИДАТЫ</h3><table><thead><tr><th>НОМИНАЦИЯ</th><th>КАНДИДАТ</th><th>ОБОСНОВАНИЕ</th><th>ВРЕМЯ</th></tr></thead><tbody id="proposalJournalBody"></tbody></table></div>
- <div class="admin-actions"><button class="ornate-btn" id="refreshAdmin">Обновить данные</button><button class="ornate-btn" id="closeAdmin">Скрыть панель</button></div>
+ <div class="admin-actions">
+  <button class="ornate-btn" id="refreshAdmin" type="button">Обновить данные</button>
+  <button class="ornate-btn" id="closeAdmin" type="button">Скрыть панель</button>
+  <button class="ornate-btn" id="resetVotes" type="button" hidden style="border-color:#98566f;color:#f3c2d1">Обнулить голоса</button>
+ </div>
  </section>
  <footer class="footer">✦ United Raiders Union · URU Awards 2026 · For the Union ✦<span style="display:block;margin-top:8px;font-size:8px;letter-spacing:.12em;text-transform:none">Music: “Loneliness” by Frederik Magle · CC BY 4.0</span></footer>
 </main>
@@ -172,7 +176,9 @@ const errorText = code => ({
  voting_closed:"Голосование уже завершено.",
  unauthorized:"Сессия истекла. Войдите через Discord снова.",
  invalid_choices:"Проверьте, что выбран кандидат в каждой номинации.",
- server_error:"Ошибка сервера. Попробуйте позже."
+ server_error:"Ошибка сервера. Попробуйте позже.",
+ reset_in_progress:"Сброс уже выполняется. Не запускайте его повторно.",
+ reset_already_done:"Голоса уже были обнулены. Повторный сброс заблокирован."
 }[code]||"Не удалось выполнить запрос. Попробуйте позже.");
 function renderAuth(){
  const login=$("loginDiscord"),vote=$("submitVote"),line=$("userLine");
@@ -391,6 +397,7 @@ async function loadAdmin(){
   if(response.status===403){$("adminPanel").classList.remove("visible");setStatus("Доступ к архиву запрещён.","error");return;}
   if(!response.ok)throw new Error(data.error||"server_error");
   renderAdmin(data.votes||[]);renderProposals(data.proposals||[]);
+  $("resetVotes").hidden=data.resetCompleted===true;
  }catch(error){
   console.error("Admin load failed:",error);
   $("adminSummary").textContent="Не удалось загрузить архив. Проверьте соединение с сервером.";
@@ -416,6 +423,33 @@ function renderAdmin(votes){
 }
 $("refreshAdmin").addEventListener("click",loadAdmin);
 $("closeAdmin").addEventListener("click",()=>$("adminPanel").classList.remove("visible"));
+$("resetVotes").addEventListener("click",async()=>{
+ if(!session||session.isAdmin!==true){setStatus("Доступ запрещён.","error");return;}
+ const confirmation=window.prompt(
+  "Это удалит ВСЕ записи голосов и блокировки проголосовавших. Номинации и предложения кандидатов останутся. Для подтверждения введи СБРОС."
+ );
+ if(confirmation!=="СБРОС")return;
+ const button=$("resetVotes");
+ button.disabled=true;button.textContent="Обнуляем...";
+ try{
+  const {response,data}=await apiFetch("/api/admin/reset-votes",{method:"POST"});
+  if(!response.ok)throw new Error(data.error||"server_error");
+  button.hidden=true;
+  setStatus(
+   "Голосование обнулено. Удалено голосов: "+Number(data.votesDeleted||0)+
+   ", снято блокировок: "+Number(data.voterLocksDeleted||0)+
+   ". Все аккаунты могут голосовать заново.",
+   "success"
+  );
+  await loadAdmin();
+ }catch(error){
+  console.error("Vote reset failed:",error);
+  setStatus(errorText(error.message),"error");
+ }finally{
+  button.disabled=false;
+  if(!button.hidden)button.textContent="Обнулить голоса";
+ }
+});
 // Фоновая музыка: немедленная попытка запуска при открытии страницы.
 const music=$("backgroundMusic");
 const musicToggle=$("musicToggle");
