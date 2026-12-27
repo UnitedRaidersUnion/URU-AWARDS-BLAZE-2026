@@ -189,8 +189,16 @@ async def start_auth_server(bot, db):
         snapshot = await asyncio.to_thread(db.collection("discord_voters").document(payload["sub"]).get)
         return reply({"discordId": payload["sub"], "callsign": payload["nick"], "hasVoted": snapshot.exists, "isAdmin": is_admin(payload)}, 200, origin)
 
+    vote_reset_in_progress = False
+
+    class ResetAlreadyDoneError(Exception):
+        pass
+
     async def vote(request):
+        nonlocal vote_reset_in_progress
         origin = request.headers.get("Origin")
+        if vote_reset_in_progress:
+            return reply({"error": "reset_in_progress"}, 503, origin)
         if not allowed_origin(request):
             return reply({"error": "origin_not_allowed"}, 403, origin)
         payload = require_identity(request)
@@ -297,6 +305,85 @@ async def start_auth_server(bot, db):
             log.exception("Admin archive load failed")
             return reply({"error": "server_error"}, 500, origin)
 
+    async def reset_votes(request):
+        nonlocal vote_reset_in_progress
+        origin = request.headers.get("Origin")
+        if not allowed_origin(request):
+            return reply({"error": "origin_not_allowed"}, 403, origin)
+        payload = require_identity(request)
+        if not payload:
+            return reply({"error": "unauthorized"}, 401, origin)
+        if not is_admin(payload):
+            return reply({"error": "forbidden"}, 403, origin)
+        if vote_reset_in_progress:
+            return reply({"error": "reset_in_progress"}, 409, origin)
+
+        vote_reset_in_progress = True
+        reset_ref = db.collection("system").document("uru_awards_votes_reset_v1")
+
+        def perform_reset():
+            marker = reset_ref.get()
+            if marker.exists and (marker.to_dict() or {}).get("status") == "completed":
+                raise ResetAlreadyDoneError()
+
+            reset_ref.set({
+                "status": "in_progress",
+                "requestedBy": payload["sub"],
+                "startedAt": firestore.SERVER_TIMESTAMP,
+            }, merge=True)
+
+            def delete_collection(collection_name):
+                deleted = 0
+                collection = db.collection(collection_name)
+                while True:
+                    documents = list(collection.limit(400).stream())
+                    if not documents:
+                        break
+                    batch = db.batch()
+                    for document in documents:
+                        batch.delete(document.reference)
+                    batch.commit()
+                    deleted += len(documents)
+                return deleted
+
+            try:
+                votes_deleted = delete_collection("votes")
+                voters_deleted = delete_collection("discord_voters")
+                reset_ref.set({
+                    "status": "completed",
+                    "votesDeleted": votes_deleted,
+                    "voterLocksDeleted": voters_deleted,
+                    "completedAt": firestore.SERVER_TIMESTAMP,
+                }, merge=True)
+                return votes_deleted, voters_deleted
+            except Exception:
+                reset_ref.set({
+                    "status": "failed",
+                    "failedAt": firestore.SERVER_TIMESTAMP,
+                }, merge=True)
+                raise
+
+        try:
+            votes_deleted, voters_deleted = await asyncio.to_thread(perform_reset)
+            log.warning(
+                "URU Awards votes reset by Discord account %s: deleted %s votes and %s voter locks",
+                payload["sub"], votes_deleted, voters_deleted
+            )
+            return reply({
+                "ok": True,
+                "votesDeleted": votes_deleted,
+                "voterLocksDeleted": voters_deleted,
+                "proposalsPreserved": True,
+                "resetCompleted": True,
+            }, 200, origin)
+        except ResetAlreadyDoneError:
+            return reply({"error": "reset_already_done"}, 409, origin)
+        except Exception:
+            log.exception("URU Awards vote reset failed")
+            return reply({"error": "server_error"}, 500, origin)
+        finally:
+            vote_reset_in_progress = False
+
     async def public_results(request):
         origin = request.headers.get("Origin")
         if datetime.now(timezone.utc) < DEADLINE:
@@ -327,6 +414,7 @@ async def start_auth_server(bot, db):
     app.router.add_post("/api/vote", vote)
     app.router.add_post("/api/proposals", proposals)
     app.router.add_get("/api/admin/data", admin_data)
+    app.router.add_post("/api/admin/reset-votes", reset_votes)
     app.router.add_get("/api/results", public_results)
     runner = web.AppRunner(app)
     await runner.setup()
