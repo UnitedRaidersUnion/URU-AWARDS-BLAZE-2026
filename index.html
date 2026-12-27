@@ -155,6 +155,7 @@ h1{font:500 clamp(40px,8vw,86px)/1.05 var(--serif);letter-spacing:.035em;margin:
 <audio id="backgroundMusic" src="https://www.magle.dk/film-music-audio/frederik-magle-loneliness.mp3" loop preload="auto" autoplay></audio>
 
 <script type="module">
+const $ = (id) => document.getElementById(id);
 const AUTH_API = "https://magnumopus.wispbyte.app"; // Технический адрес API, не отображается в интерфейсе.
 let session = null; // Токен живёт только в памяти страницы.
 const setStatus = (message, type="") => { const el=$("voteStatus"); el.textContent=message; el.className="status "+type; };
@@ -246,7 +247,6 @@ const nominations = [
 
 const choices = {};
 let activeNomination = 1;
-const $ = (id) => document.getElementById(id);
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const allNominationNames = Object.fromEntries(nominations.map(n => [n.id,n.title]));
 
