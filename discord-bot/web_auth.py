@@ -12,7 +12,7 @@ ALLOWED = {
     "uru_king": {"king_1", "king_2", "king_3"},
     "active_employee": {"active_1", "active_2", "active_3"},
     "pvp_master": {"pvp_1", "pvp_2", "pvp_3"},
-    "creative": {"creative_1"},
+    "creative": {"creative_1", "creative_spawntale"},
     "squad": {"squad_1", "squad_2", "squad_3"},
     "voice": {"voice_4", "voice_5"},
 }
