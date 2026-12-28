@@ -167,8 +167,17 @@ const setStatus = (message, type="") => { const el=$("voteStatus"); el.textConte
 const apiFetch = async (path, options={}) => {
  const headers={...(options.headers||{})};
  if(session?.token) headers.Authorization="Bearer "+session.token;
- const response=await fetch(AUTH_API+path,{...options,headers});
- const data=await response.json().catch(()=>({}));
+ let response;
+ try {
+  response=await fetch(AUTH_API+path,{...options,headers});
+ } catch(error) {
+  console.error("API connection failed:",path,error);
+  throw new Error("api_unreachable");
+ }
+ const raw=await response.text();
+ let data={};
+ try { data=raw?JSON.parse(raw):{}; } catch { data={error:"invalid_server_response",details:raw.slice(0,180)}; }
+ if(!response.ok) console.error("API request failed:",path,response.status,data);
  return {response,data};
 };
 const errorText = code => ({
@@ -176,10 +185,12 @@ const errorText = code => ({
  voting_closed:"Голосование уже завершено.",
  unauthorized:"Сессия истекла. Войдите через Discord снова.",
  invalid_choices:"Проверьте, что выбран кандидат в каждой номинации.",
- server_error:"Ошибка сервера. Попробуйте позже.",
+ server_error:"Сервер API или Firebase вернул ошибку. Подробности записаны в консоль браузера.",
+ api_unreachable:"Нет соединения с сервером голосования. Проверьте, запущен ли API на Wispbyte.",
+ invalid_server_response:"Сервер вернул некорректный ответ. Проверьте логи API на Wispbyte.",
  reset_in_progress:"Сброс уже выполняется. Не запускайте его повторно.",
  reset_already_done:"Голоса уже были обнулены. Повторный сброс заблокирован."
-}[code]||"Не удалось выполнить запрос. Попробуйте позже.");
+}[code]||("Сбой запроса: "+String(code||"неизвестная ошибка")+". Подробности в консоли браузера."));
 function renderAuth(){
  const login=$("loginDiscord"),vote=$("submitVote"),line=$("userLine");
  login.classList.toggle("hidden",!!session);
@@ -190,12 +201,23 @@ function renderAuth(){
 }
 async function refreshMe(){
  if(!session)return;
- const {response,data}=await apiFetch("/api/me");
- if(!response.ok){session=null;renderAuth();if(response.status===401)setStatus(errorText("unauthorized"),"error");return;}
- session.callsign=data.callsign||session.callsign;
- session.hasVoted=!!data.hasVoted;
- session.isAdmin=data.isAdmin===true;
- renderAuth();
+ try {
+  const {response,data}=await apiFetch("/api/me");
+  if(!response.ok){
+   const reason=data.error||("http_"+response.status);
+   console.error("Could not load Discord voter status:",response.status,data);
+   session=null;renderAuth();
+   setStatus(errorText(reason),"error");
+   return;
+  }
+  session.callsign=data.callsign||session.callsign;
+  session.hasVoted=!!data.hasVoted;
+  session.isAdmin=data.isAdmin===true;
+  renderAuth();
+ } catch(error) {
+  session=null;renderAuth();
+  setStatus(errorText(error.message),"error");
+ }
 }
 async function handleReturn(){
  const url=new URL(window.location.href);
