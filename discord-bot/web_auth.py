@@ -186,8 +186,12 @@ async def start_auth_server(bot, db):
         payload = require_identity(request)
         if not payload:
             return reply({"error": "unauthorized"}, 401, origin)
-        snapshot = await asyncio.to_thread(db.collection("discord_voters").document(payload["sub"]).get)
-        return reply({"discordId": payload["sub"], "callsign": payload["nick"], "hasVoted": snapshot.exists, "isAdmin": is_admin(payload)}, 200, origin)
+        try:
+            snapshot = await asyncio.to_thread(db.collection("discord_voters").document(payload["sub"]).get)
+            return reply({"discordId": payload["sub"], "callsign": payload["nick"], "hasVoted": snapshot.exists, "isAdmin": is_admin(payload)}, 200, origin)
+        except Exception:
+            log.exception("Discord voter status lookup failed")
+            return reply({"error": "server_error"}, 500, origin)
 
     vote_reset_in_progress = False
 
@@ -414,7 +418,19 @@ async def start_auth_server(bot, db):
             log.exception("Public results load failed")
             return reply({"error": "server_error"}, 500, origin)
 
-    app = web.Application(client_max_size=65536)
+    @web.middleware
+    async def cors_error_middleware(request, handler):
+        origin = request.headers.get("Origin")
+        try:
+            response = await handler(request)
+        except web.HTTPException as exc:
+            response = exc
+        except Exception:
+            log.exception("Unhandled API request error: %s %s", request.method, request.path)
+            response = web.json_response({"error": "server_error"}, status=500)
+        return cors(response, origin)
+
+    app = web.Application(middlewares=[cors_error_middleware], client_max_size=65536)
     app.router.add_route("OPTIONS", "/{tail:.*}", options)
     app.router.add_get("/auth/start", start)
     app.router.add_get("/auth/callback", callback)
